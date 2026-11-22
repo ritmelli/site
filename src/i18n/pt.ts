@@ -185,6 +185,7 @@ export default {
 
   rodape: {
     privacidade: 'Privacidade',
+    privacidadeHref: 'https://github.com/ritmelli/ritmelli/blob/main/PRIVACIDADE.md',
     assinatura: 'Política de assinatura de código',
     licenca: 'Licença GPLv3',
     codigo: 'Código-fonte',

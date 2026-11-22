@@ -186,6 +186,7 @@ const en: typeof pt = {
 
   rodape: {
     privacidade: 'Privacy',
+    privacidadeHref: 'https://github.com/ritmelli/ritmelli/blob/main/PRIVACIDADE.md#ritmelli-privacy-policy',
     assinatura: 'Code signing policy',
     licenca: 'GPLv3 license',
     codigo: 'Source code',
