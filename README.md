@@ -27,3 +27,7 @@ npm run preview  # serve the built dist/ locally
 - `public/`: fonts, favicons, Open Graph images, `robots.txt`, and `_headers` (long cache for `/_astro/*` and `/fonts/*` on Cloudflare Pages).
 
 The sitemap (`sitemap-index.xml`) is generated at build time.
+
+## Deploy
+
+Every push to `main` builds the site and publishes `dist/` to the Cloudflare Pages project `ritmelli` (`.github/workflows/deploy.yml`). The workflow needs the repository secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`.
