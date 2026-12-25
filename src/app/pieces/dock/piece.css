@@ -1,0 +1,106 @@
+/* The dock, as the approved prototype of the glass desk draws it: a pill of one height in every state, lower in the
+   compact window. The text of a button of the right is trimmed to its caps, so any font sits in its middle. The two
+   middles share one cell and cross-fade, or swap at once with reduced motion: the one that comes in shows at once, so
+   it can take the focus of the other, which hides once it has faded. The middles keep the normal line height of the
+   prototype, and its tags theirs. The compact window keeps the kind and countdown together without the tempo.
+   As the middle narrows in the two-column layout, the tempo goes first, then the cover beside a transition label.
+   The narrowest middle hides the cover and both tags. Up next keeps to one line. A crossing can wrap, and a
+   word wider than its room ends in an ellipsis before the percent. The percent keeps the room of 100%, its text at its
+   right, so the line breaks or not for the whole crossing. */
+#dock { position: relative; display: flex; align-items: center; gap: 11px; height: 78px; padding: 0 22px; border-radius: 999px; }
+#dock button { border: 0; background: none; }
+#dock .buttons { display: flex; flex: none; align-items: center; gap: 10px; }
+#dock .buttons button {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  color: rgb(252 253 255 / 98%); transition: background 150ms;
+}
+#dock .buttons svg { width: 32px; height: 32px; }
+#dock .repeat svg { width: 26px; height: 26px; }
+#dock .buttons .toggle { width: 48px; height: 48px; }
+#dock .toggle svg { width: 40px; height: 40px; }
+#dock:not([data-pausing]) .toggle svg + svg, #dock[data-pausing] .toggle svg:first-child { display: none; }
+#dock .buttons button:disabled { opacity: .42; }
+#dock .divider { flex: none; width: 1px; height: 38px; background: rgb(255 255 255 / 22%); }
+#dock .middle { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+#dock .middle > button {
+  display: flex; grid-area: 1 / 1; align-items: center; gap: 12px; padding: 4px 6px; border-radius: 12px;
+  line-height: normal; text-align: left; transition: background 160ms;
+}
+#dock:not([data-hero-gone]) .on-deck, #dock[data-hero-gone] .next-up { visibility: hidden; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #dock .middle > button { transition: background 160ms, opacity 200ms; }
+  #dock:not([data-hero-gone]) .on-deck, #dock[data-hero-gone] .next-up { transition: background 160ms, opacity 200ms, visibility 0s 200ms; }
+}
+#dock .thumb { flex: none; width: 54px; height: 54px; overflow: hidden; border-radius: 12px; box-shadow: 0 4px 14px rgb(0 0 0 / 40%); }
+#dock .cover { display: grid; place-items: center; height: 100%; font-size: 1.375rem; font-weight: 700; }
+#dock .cover img { width: 100%; height: 100%; object-fit: cover; }
+#dock .meta { flex: 1; min-width: 0; }
+#dock small { display: block; font-size: 12.5px; color: rgb(240 245 255 / 84%); }
+#dock strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 17px; font-weight: 500; color: #FFF; }
+#dock small:empty + strong { font-size: 15px; font-weight: 400; color: rgb(240 245 255 / 88%); }
+#dock .on-deck strong { font-size: 15.5px; }
+#dock .on-deck small { margin-top: 1px; }
+#dock :is(.time, .crossed) { display: block; height: 3.5px; margin-top: 4px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / 24%); }
+#dock :is(.time, .crossed)::before { content: ""; display: block; width: calc(var(--f, 0) * 100%); height: 100%; border-radius: inherit; background: #FFF; }
+#dock .line { display: flex; align-items: center; gap: 10px; }
+#dock .words { flex: 1; min-width: 0; }
+#dock[data-crossing] .next-up small { overflow: hidden; text-overflow: ellipsis; }
+#dock:not([data-crossing]) .next-up small { white-space: nowrap; }
+#dock :is(.duration, .percent) { font-size: 13.5px; font-weight: 500; text-align: right; color: rgb(246 249 255 / 90%); }
+#dock .duration:empty { display: none; }
+@container (width < 390px) { #dock .duration { display: none; } }
+#dock .percent::after { content: "100%"; display: block; height: 0; visibility: hidden; }
+#dock:not([data-crossing]) :is(.percent, .crossed) { display: none; }
+#dock .tag { display: flex; align-items: center; gap: 12px; }
+#dock .label { padding: 0 4px; font-size: 12.5px; line-height: 1.22; letter-spacing: .02em; text-align: center; color: rgb(238 244 255 / 86%); }
+#dock .label > span { display: block; }
+#dock .tag:has(.label:empty, .kind:empty) { display: none; }
+@media (min-width: 1000px) {
+  @container (width < 310px) { #dock .tempo { display: none; } }
+  @container (width < 230px) { #dock button:has(.kind:not(:empty)) .thumb { display: none; } }
+  @container (width < 160px) { #dock :is(.thumb, .tag) { display: none; } }
+}
+#dock .right { display: flex; flex: none; align-items: center; gap: 6px; }
+#dock .right button {
+  display: inline-flex; align-items: center; gap: 6px; height: 31px; padding: 0 13px; border-radius: 999px;
+  font-size: 14.5px; color: rgb(248 250 255 / 96%); transition: background 150ms, color 150ms;
+}
+#dock .right span { text-box: trim-both cap alphabetic; }
+#dock .right .autoplay { padding-inline: 14px; }
+#dock .autoplay[aria-pressed="false"] { color: rgb(235 242 255 / 56%); }
+#dock .queue svg { width: 16px; height: 16px; opacity: .9; }
+@media (hover: hover) {
+  #dock .buttons button:hover:not(:disabled) { background: rgb(255 255 255 / 14%); }
+  #dock .middle > button:hover { background: rgb(255 255 255 / 6%); }
+  #dock .right button:hover { background: rgb(255 255 255 / 8%); }
+  #dock .autoplay:hover { color: rgb(248 251 255 / 92%); }
+}
+#dock :is(.repeat, .right button):is([aria-pressed="true"], [aria-expanded="true"]) {
+  color: #FFF; background: rgb(255 255 255 / 18%); box-shadow: inset 0 1px 1px rgb(255 255 255 / 22%);
+}
+/* A record dragged from the shelf over the dock: an outline, as the two-deck desk of v0.7.0 drew on its deck, in the
+   white ring of the glass. The label of what the drop does rides on the lifted cover of the shelf, which is taller than
+   the dock and paints over it under the pointer. */
+#dock[data-drop-target] { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* In the narrowest two-column windows, leave room for Up next inside the button that opens the queue. */
+@media (1000px <= width < 1140px) {
+  #dock { gap: 6px; padding-inline: 14px; }
+  #dock .buttons { gap: 6px; }
+  #dock .right :is(.autoplay, .queue) { padding-inline: 8px; }
+}
+
+@media (max-width: 999.98px) {
+  #dock { height: 70px; gap: 10px; padding: 0 18px; }
+  #dock .buttons { gap: 6px; }
+  #dock .buttons button { width: 34px; height: 34px; }
+  #dock .buttons svg { width: 25px; height: 25px; }
+  #dock .repeat svg { width: 21px; height: 21px; }
+  #dock .buttons .toggle { width: 42px; height: 42px; }
+  #dock .toggle svg { width: 30px; height: 30px; }
+  #dock .divider { height: 32px; }
+  #dock .thumb { width: 44px; height: 44px; }
+  #dock strong { font-size: 15px; }
+  #dock .label { padding: 0 3px; font-size: 13.5px; letter-spacing: .03em; }
+  #dock .tempo { display: none; }
+}

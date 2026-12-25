@@ -1,0 +1,17 @@
+#shutdown > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 2.5rem; padding: .5rem .875rem; border-radius: 7px;
+  background: rgba(255,240,220,.04); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); font-weight: 500;
+}
+#shutdown > button svg { width: 1.125rem; height: 1.125rem; }
+/* The dialog that asks and the card that says Ritmelli is off are the floating glass of ui/src/pieces/glass.css, with
+   the title and the text of the card of the app out of reach, which takes the place of this card once the app is gone,
+   and its width. The keys are the pill of Disconnect in the phone dialog of the approved prototype of the glass desk,
+   and Shut down takes the red of Delete in its record menu. */
+#shutdown p { margin-top: 12px; }
+#shutdown .choices { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+#shutdown .choices .yes { color: #FFADBA; }
+@media (hover: hover) {
+  #shutdown .no:hover { background: rgb(255 255 255 / 20%); }
+  #shutdown .yes:hover { background: rgb(255 86 120 / 20%); }
+}

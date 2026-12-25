@@ -1,12 +1,13 @@
 ---
-// A pagina inteira do Ritmelli, portada do mock aprovado; as duas rotas (/ e /en/) usam este componente.
+// A pagina inteira do Ritmelli; as duas rotas (/ e /en/) usam este componente.
 import '../styles/site.css';
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { icon } from '../app/pieces/icons.js';
+import textosPt from '../app/texts/pt.json';
+import textosEn from '../app/texts/en.json';
 import pt from '../i18n/pt';
 import en from '../i18n/en';
-import icone from '../assets/icon.png';
-import sala from '../assets/tex/sala-iso.webp';
 
 interface Props {
   lingua: 'pt' | 'en';
@@ -14,50 +15,36 @@ interface Props {
 
 const { lingua } = Astro.props;
 const t = lingua === 'en' ? en : pt;
+const app: Record<string, string> = lingua === 'en' ? textosEn : textosPt;
 
-// prints do app, um por lingua (nome_pt.png / nome_en.png); pixel art servida como esta
-const prints = import.meta.glob<{ default: ImageMetadata }>('../assets/app/*.png', { eager: true });
-function print(nome: string): ImageMetadata {
-  const m = prints[`../assets/app/${nome}_${lingua}.png`];
-  if (!m) throw new Error(`print ausente: ${nome}_${lingua}.png`);
+// fotos do app, uma por lingua (nome_pt.webp / nome_en.webp)
+const fotos = import.meta.glob<{ default: ImageMetadata }>('../assets/app/*.webp', { eager: true });
+function foto(nome: string): ImageMetadata {
+  const m = fotos[`../assets/app/${nome}_${lingua}.webp`];
+  if (!m) throw new Error(`foto ausente: ${nome}_${lingua}.webp`);
   return m.default;
 }
-const toca = print('toca');
-const visor = print('visor_transicao');
-const pedaisEsq = print('pedais_esq');
-const pedaisDir = print('pedais_dir');
-const pedaisDirLira = print('pedais_dir_lira');
-const trocaVoz = print('troca_voz');
-const trocaVozLira = print('troca_voz_lira');
-const mixer = print('mixer');
-const pads = print('pads');
-const celular = print('celular');
-const microfone = print('microfone');
-const app = print('app');
 
 const site = Astro.site ?? new URL('https://ritmelli.com');
 const absoluta = (caminho: string) => new URL(caminho, site).href;
 const canonica = absoluta(t.caminho);
+const textosJs = JSON.stringify({ recusa: t.js.recusa }).replace(/</g, '\\u003c');
 
-// janela inteira do app: largura que ela ocupa no layout (ver .rack-inteiro no site.css)
-const tamanhosApp = '(min-width: 1121px) 592px, (min-width: 961px) calc(60vw - 84px), calc(100vw - 72px)';
-
-// textos e imagens que o script troca na hora (Mina e Lira, virada, compartilhar)
-const textosJs = JSON.stringify({
-  ...t.js,
-  imgs: {
-    mina: { pedal: trocaVoz.src, pedaleira: pedaisDir.src },
-    lira: { pedal: trocaVozLira.src, pedaleira: pedaisDirLira.src },
-  },
-}).replace(/</g, '\\u003c');
-
-const b = t.sala.baloes;
+// cada secao toca uma faixa inventada, e a capa dela ilumina a pagina
+const capa = (id: string) => `/demo/covers/${id}.svg`;
+const EFEITOS: [string, string][] = [
+  ['radio-policia', 'radio-set'], ['megafone', 'megaphone'], ['locutor', 'microphone'], ['eco', 'spiral'],
+  ['banheiro', 'toilet'], ['catedral', 'cathedral'], ['robo', 'robot'], ['voz-grossa', 'head'],
+  ['esquilo', 'squirrel'], ['demonio', 'demon'], ['alien', 'alien'], ['estourado', 'blown-speaker'],
+];
+const semHifen = (texto: string) => texto.replaceAll('­', '');
+const SONS = ['trumpet', 'clap', 'drum', 'bell', 'trophy', 'smile'];
 ---
 <!doctype html>
 <html lang={t.lang}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{t.titulo}</title>
 <meta name="description" content={t.descricao}>
 <link rel="canonical" href={canonica}>
@@ -67,9 +54,8 @@ const b = t.sala.baloes;
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="sitemap" href="/sitemap-index.xml">
-<link rel="preload" href="/fonts/Archivo-latin-d.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/VT323-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/Silkscreen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/demo/light/r25.avif" as="image" type="image/avif">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ritmelli">
 <meta property="og:locale" content={t.ogLocale}>
@@ -82,224 +68,196 @@ const b = t.sala.baloes;
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content={t.ogImagemAlt}>
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#2A1812">
-<script is:inline>
-(function () {
-  var ua = navigator.userAgent;
+<meta name="theme-color" content="#0b1538">
+<meta name="color-scheme" content="dark">
+<script is:inline define:vars={{ compartilhar: t.js.compartilhar, abraNoPc: t.js.abraNoPc }}>
+  // No celular o botao de baixar envia o link da pagina, ou copia, para abrir no PC. Fica aqui, e nao no modulo, para
+  // o texto do botao nunca prometer isso antes de ele funcionar.
+  var ua = navigator.userAgent, raiz = document.documentElement.classList;
   var celular = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (celular && (navigator.share || navigator.clipboard)) document.documentElement.classList.add('cel');
-})();
+  raiz.add('js');
+  if (celular && (navigator.share || navigator.clipboard)) {
+    raiz.add('cel');
+    var botao = function (evento) { return evento.target instanceof Element && evento.target.closest('[data-baixar]'); };
+    document.addEventListener('click', function (evento) {
+      var link = botao(evento);
+      if (!link) return;
+      evento.preventDefault();
+      var diz = function (texto) { link.querySelector('.rot-cel').textContent = texto; };
+      var falhou = function () { diz(abraNoPc.replace('{host}', location.host)); };
+      var url = location.origin + location.pathname;
+      if (navigator.share) {
+        navigator.share({ title: 'Ritmelli', text: compartilhar, url: url }).catch(function (erro) { if (!erro || erro.name !== 'AbortError') falhou(); });
+      } else navigator.clipboard.writeText(url).then(function () { diz(link.dataset.copiado); }, falhou);
+    });
+    document.addEventListener('keydown', function (evento) {
+      var link = evento.key === ' ' && botao(evento);
+      if (!link) return;
+      evento.preventDefault();
+      link.click();
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('[data-baixar]').forEach(function (link) { link.setAttribute('role', 'button'); });
+    });
+  }
 </script>
 </head>
 <body>
-<header class="topo-faixa"><div class="wrap topo">
-  <a class="marca" href={t.caminho}><img src={icone.src} alt="" width="32" height="32">ritmelli</a>
+<a class="pular" href="#inicio">{t.topo.pular}</a>
+<div class="luz" aria-hidden="true"><div></div><div></div></div>
+
+<header class="topo larg">
+  <a class="marca" href={t.caminho}>Ritmelli</a>
   <nav aria-label={t.topo.navAria}>
-    <a href="#dj">{t.topo.dj}</a>
-    <a href="#voz">{t.topo.voz}</a>
-    <a href="#soundboard">{t.topo.soundboard}</a>
+    <a href="#passagem">{t.topo.faz}</a>
+    <a href="#instalar">{t.topo.instalar}</a>
     <a href="#duvidas">{t.topo.duvidas}</a>
-    <a class="idioma" href={t.outraLingua.href} hreflang={t.outraLingua.hreflang} lang={t.outraLingua.lang} aria-label={t.outraLingua.rotulo}><span class="idioma-nome">{t.outraLingua.rotulo}</span><span class="idioma-sigla" aria-hidden="true">{t.outraLingua.sigla}</span></a>
-    <a class="pequeno" data-baixar data-copiado={t.topo.copiado} href={t.baixar}><span class="rot-pc">{t.topo.baixarPc}</span><span class="rot-cel">{t.topo.baixarCel}</span></a>
+    <a class="idioma" href={t.outraLingua.href} hreflang={t.outraLingua.hreflang} lang={t.outraLingua.lang}>{t.outraLingua.rotulo}</a>
   </nav>
-</div></header>
+</header>
 
 <main>
-  <section class="sala">
-    <div class="wrap">
-      <div class="texto">
-        <h1>{t.sala.h1}</h1>
-        <p>{t.sala.texto}</p>
+  <section class="inicio" id="inicio" data-faixa="r25" data-modo="passagem" data-titulo={t.inicio.h1} data-versao={t.inicio.versao}>
+    <div class="larg abertura">
+      <div>
+        <h1>{t.inicio.h1} <span>{t.inicio.versao}</span></h1>
+        <p class="lide">{t.inicio.texto}</p>
         <div class="acoes">
-          <a class="baixar" data-baixar data-copiado={t.sala.copiado} href={t.baixar}><span class="rot-pc">{t.sala.baixarPc}</span><span class="rot-cel">{t.sala.baixarCel}</span></a>
-          <a class="ver" href="#atos">{t.sala.ver}</a>
+          <a class="baixar baixar-grande" data-baixar data-copiado={t.botao.copiado} href={t.baixar}><Fragment set:html={icon('download')} /><span class="rot-pc">{t.botao.pc}</span><span class="rot-cel">{t.botao.cel}</span></a>
+          <p class="nota" set:html={t.inicio.nota}></p>
         </div>
-        <small set:html={t.sala.nota}></small>
       </div>
-      <div class="cena" role="img" aria-label={t.sala.cenaAria}>
-        <div class="balao b1"><b>{b[0].nome}</b><span>{b[0].fala}</span></div>
-        <div class="balao b2"><b>{b[1].nome}</b><span>{b[1].fala}</span></div>
-        <div class="balao b3 balao--dir"><b>{b[2].nome}</b><span>{b[2].fala}</span></div>
-        <img class="px" src={sala.src} width={sala.width} height={sala.height} alt="" fetchpriority="high">
+      <div class="chamada vidro">
+        <h2>{t.inicio.chamada.titulo}</h2>
+        <button type="button" class="pausa" data-pausar={t.doca.pausar} data-tocar={t.doca.tocar}></button>
+        <ul role="list">
+          <li class="voce"><i></i><div><b>{t.inicio.chamada.voce}</b><canvas class="onda-chamada" role="img" aria-label={t.inicio.chamada.ondaAlt}></canvas></div></li>
+          {t.inicio.chamada.amigos.map((a) => <li><i></i><div><b>{a.nome}</b><span>{a.fala}</span></div></li>)}
+        </ul>
       </div>
     </div>
-    <div class="piso" aria-hidden="true"></div>
-  </section>
-
-  <section class="mesa" id="atos">
-    <div class="wrap">
-      <nav class="barra-atos" aria-label={t.atalhos.aria}>
-        <a class="atalho-ato" href="#dj">
-          <div><strong>{t.atalhos.dj.titulo}</strong><span>{t.atalhos.dj.sub}</span></div>
-          <i class="led" aria-hidden="true"></i>
-        </a>
-        <a class="atalho-ato" href="#voz">
-          <div><strong>{t.atalhos.voz.titulo}</strong><span>{t.atalhos.voz.sub}</span></div>
-          <i class="led" aria-hidden="true"></i>
-        </a>
-        <a class="atalho-ato" href="#soundboard">
-          <div><strong>{t.atalhos.soundboard.titulo}</strong><span>{t.atalhos.soundboard.sub}</span></div>
-          <i class="led" aria-hidden="true"></i>
-        </a>
-      </nav>
-
-      <div class="atos">
-        {/* ATO 1: DJ AUTOMATICO */}
-        <article class="ato" id="dj">
-          <div class="ato-grid">
-            <div class="ato-visual">
-              <div class="palco-balao">
-                <div class="balao balao--dir"><b>{t.dj.balao.nome}</b><span id="balao-dj">{t.dj.balao.fala}</span></div>
-              </div>
-              <div class="dj-prints">
-                <img src={toca.src} width={toca.width} height={toca.height} alt={t.dj.tocaAlt} loading="lazy" decoding="async">
-                <img src={visor.src} width={visor.width} height={visor.height} alt={t.dj.visorAlt} loading="lazy" decoding="async">
-              </div>
-              <div class="sync-painel" aria-label={t.dj.syncAria}>
-                <div class="sync-topo">
-                  <span class="sync-status"><i class="sync-led" aria-hidden="true"></i><span id="sync-estado">{t.dj.syncEstado}</span></span>
-                  <button type="button" class="sync-btn" id="btn-virada">{t.dj.btnVirada}</button>
-                </div>
-                <div class="trilhas">
-                  <div class="trilha trilha--a">
-                    <span class="trilha-rot"><b class="deck-tag deck-tag--a">A</b> {t.dj.bpmA}</span>
-                    <div class="batidas" id="batidas-a" aria-hidden="true">
-                      <span class="batida forte"></span><span class="batida"></span><span class="batida"></span><span class="batida"></span>
-                      <span class="batida forte"></span><span class="batida"></span><span class="batida"></span><span class="batida"></span>
-                    </div>
-                  </div>
-                  <div class="trilha trilha--b travada" id="trilha-b">
-                    <span class="trilha-rot"><b class="deck-tag deck-tag--b">B</b> <span id="bpm-b">{t.dj.bpmB}</span></span>
-                    <div class="batidas" id="batidas-b" aria-hidden="true">
-                      <span class="batida forte"></span><span class="batida"></span><span class="batida"></span><span class="batida"></span>
-                      <span class="batida forte"></span><span class="batida"></span><span class="batida"></span><span class="batida"></span>
-                    </div>
-                  </div>
-                </div>
-                <div class="sync-legenda">
-                  <span set:html={t.dj.legenda[0]}></span>
-                  <span set:html={t.dj.legenda[1]}></span>
-                </div>
-              </div>
-            </div>
-
-            <div class="ato-txt">
-              <h2>{t.dj.h2}</h2>
-              {t.dj.paragrafos.map((p) => <p set:html={p}></p>)}
-              <ul class="notas-ato">
-                {t.dj.notas.map((n) => <li set:html={n}></li>)}
-              </ul>
-            </div>
-          </div>
-        </article>
-
-        {/* ATO 2: VOICE CHANGER */}
-        <article class="ato ato--invertido" id="voz">
-          <div class="ato-grid">
-            <div class="ato-visual">
-              <div class="palco-balao">
-                <div class="balao"><b>{t.voz.balao.nome}</b><span id="balao-voz">{t.voz.balao.fala}</span></div>
-              </div>
-              <div class="voz-palco">
-                <div class="pedaleiras-reais">
-                  <img src={pedaisEsq.src} width={pedaisEsq.width} height={pedaisEsq.height} alt={t.voz.pedaisEsqAlt} loading="lazy" decoding="async">
-                  <img id="img-pedaleira-dir" src={pedaisDir.src} width={pedaisDir.width} height={pedaisDir.height} alt={t.voz.pedaisDirAlt} loading="lazy" decoding="async">
-                </div>
-
-                <figure class="pedal-real" id="pedal-troca">
-                  <img id="img-pedal-troca" src={trocaVoz.src} width={trocaVoz.width} height={trocaVoz.height} alt={t.js.pedalAlt.replace('{voz}', 'Mina')} loading="lazy" decoding="async">
-                  <div class="seletor-voz" role="group" aria-label={t.voz.seletorAria}>
-                    <button type="button" data-escolhe-voz="mina" aria-pressed="true">Mina</button>
-                    <button type="button" data-escolhe-voz="lira" aria-pressed="false">Lira</button>
-                  </div>
-                </figure>
-              </div>
-            </div>
-
-            <div class="ato-txt">
-              <h2>{t.voz.h2}</h2>
-              {t.voz.paragrafos.map((p) => <p set:html={p}></p>)}
-              <ul class="notas-ato">
-                {t.voz.notas.map((n) => <li set:html={n}></li>)}
-              </ul>
-            </div>
-          </div>
-        </article>
-
-        {/* ATO 3: SOUNDBOARD E CELULAR */}
-        <article class="ato" id="soundboard">
-          <div class="ato-grid">
-            <div class="ato-visual">
-              <div class="palco-balao">
-                <div class="balao balao--dir"><b>{t.sb.balao.nome}</b><span id="balao-sb">{t.sb.balao.fala}</span></div>
-              </div>
-              <div class="sb-palco">
-                <div class="dupla-real">
-                  <img src={mixer.src} width={mixer.width} height={mixer.height} alt={t.sb.mixerAlt} loading="lazy" decoding="async">
-                  <div class="corta-pads">
-                    <img src={pads.src} width={pads.width} height={pads.height} alt={t.sb.padsAlt} loading="lazy" decoding="async">
-                  </div>
-                </div>
-
-                <div class="sb-interativo">
-                  <div class="gatilhos-caixa">
-                    <p class="gatilhos-titulo">{t.sb.gatilhosTitulo}</p>
-                    <div class="gatilhos">
-                      {t.sb.pads.map((pad) => <button type="button" class="pad-btn" data-pad={pad.fala}>{pad.rotulo}<small>{pad.tempo}</small></button>)}
-                    </div>
-                  </div>
-                  <div class="celular-card">
-                    <img src={celular.src} width={celular.width} height={celular.height} alt={t.sb.celularAlt} style={`--larg: ${celular.width}`} loading="lazy" decoding="async">
-                    <p set:html={t.sb.celularTexto}></p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="ato-txt">
-              <h2>{t.sb.h2}</h2>
-              {t.sb.paragrafos.map((p) => <p set:html={p}></p>)}
-              <ul class="notas-ato">
-                {t.sb.notas.map((n) => <li set:html={n}></li>)}
-              </ul>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      {/* TELA INTEIRA E MICROFONE */}
-      <section class="rack-inteiro" id="rack">
-        <figure>
-          <Image src={app} widths={[704, 1056, 1408, 1920]} sizes={tamanhosApp} format="webp" quality={82} alt={t.rack.appAlt} loading="lazy" decoding="async" />
-        </figure>
-        <div class="rack-txt">
-          <h2>{t.rack.h2}</h2>
-          <p>{t.rack.texto}</p>
-          <p class="nao">{t.rack.nao}</p>
-          <div class="mic-selos">
-            <img src={microfone.src} width={microfone.width} height={microfone.height} alt={t.rack.micAlt} style={`--larg: ${microfone.width}`} loading="lazy" decoding="async">
-            <span>{t.rack.idiomas}</span>
-          </div>
+    <div class="larg">
+      <a class="pular pular-janela" href="#passagem">{t.inicio.janelaPular}</a>
+      <figure>
+        <div class="janela" data-titulo={t.inicio.janelaTitulo}>
+          <Picture src={foto('app')} formats={['avif']} fallbackFormat="webp" widths={[720, 1080, 1440, 1920, 2560]} sizes="(min-width: 1376px) 1280px, (min-width: 700px) 94vw, 860px" quality={62} alt={t.inicio.janelaAlt} loading="lazy" decoding="async" />
         </div>
-      </section>
+        <figcaption><span class="so-viva">{t.inicio.legenda}</span><span class="so-foto">{t.inicio.legendaImagem}</span></figcaption>
+      </figure>
     </div>
   </section>
 
-  <section class="fecho">
-    <div class="wrap">
-      <div class="passos" id="como">
-        <h2>{t.passos.h2}</h2>
-        <ol role="list">
-          {t.passos.itens.map((i) => <li><h3>{i.h3}</h3><p set:html={i.p}></p></li>)}
-        </ol>
-        <a class="baixar" data-baixar data-copiado={t.sala.copiado} href={t.baixar}><span class="rot-pc">{t.sala.baixarPc}</span><span class="rot-cel">{t.sala.baixarCel}</span></a>
-        <small set:html={t.passos.nota}></small>
+  <section class="passagem" id="passagem" data-faixa="r3" data-modo="passagem" data-titulo={t.passagem.h2} data-versao={t.passagem.versao}>
+    <div class="larg">
+      <h2 class="titulo">{t.passagem.h2} <span>{t.passagem.versao}</span></h2>
+      <div class="palco">
+        <section id="hero" aria-label={t.passagem.palcoAria}></section>
       </div>
+      <div class="colunas">
+        {t.passagem.paragrafos.map((p) => <p set:html={p}></p>)}
+        <button type="button" class="de-novo pilula vidro"><Fragment set:html={icon('next')} />{t.passagem.deNovo}</button>
+      </div>
+    </div>
+  </section>
 
-      <div class="duvidas" id="duvidas">
-        <h2>{t.duvidas.h2}</h2>
+  <section class="microfone" id="microfone" data-faixa="r9" data-modo="solo" data-titulo={t.microfone.h2} data-versao={t.microfone.versao}>
+    <div class="larg">
+      <h2 class="titulo">{t.microfone.h2} <span>{t.microfone.versao}</span></h2>
+    </div>
+    <div class="pista">
+      <p class="rotulos larg"><span>{t.microfone.ouvem}</span><span>{t.microfone.musica}</span></p>
+      <canvas class="pista-microfone" role="img" aria-label={t.microfone.pistaAlt}></canvas>
+      <span class="boca" aria-hidden="true" set:html={icon('mic')}></span>
+      <p class="rotulos embaixo larg"><span></span><span>{t.microfone.voz}</span></p>
+    </div>
+    <div class="larg sons">
+      <div>
+        <h3>{t.microfone.sons}</h3>
+        <p set:html={t.microfone.sonsTexto}></p>
+      </div>
+      <div class="teclas">
+        {t.microfone.nomes.map((nome, i) => <button type="button" class="som vidro" disabled><Fragment set:html={icon(SONS[i])} />{nome}</button>)}
+      </div>
+    </div>
+    <div class="larg colunas">
+      {t.microfone.paragrafos.map((p) => <p set:html={p}></p>)}
+    </div>
+  </section>
+
+  <section class="voz" id="voz" data-faixa="r8" data-modo="solo" data-titulo={t.voz.h2} data-versao={t.voz.versao}>
+    <div class="larg">
+      <h2 class="titulo">{t.voz.h2} <span>{t.voz.versao}</span></h2>
+    </div>
+    <div class="pista">
+      <p class="rotulos larg"><span>{t.voz.ouvem} <b class="efeito-nome"></b></span><span>{t.voz.natural}</span></p>
+      <canvas class="pista-voz" role="img" aria-label={t.voz.pistaAlt}></canvas>
+      <span class="boca" aria-hidden="true" set:html={icon('mic')}></span>
+    </div>
+    <div class="larg">
+      <div class="efeitos" role="group" aria-label={t.voz.escolha}>
+        {EFEITOS.map(([id, desenho]) => (
+          <button type="button" class="efeito vidro" value={id} aria-pressed="false" disabled data-nome={semHifen(app[`effect.${id}.name`])} data-desc={app[`effect.${id}.desc`]}>
+            <Fragment set:html={icon(desenho)} />{semHifen(app[`effect.${id}.name`])}
+          </button>
+        ))}
+      </div>
+      <p class="efeito-desc" aria-live="polite"></p>
+      <div class="colunas">
+        {t.voz.paragrafos.map((p) => <p set:html={p}></p>)}
+        <div>
+          <h3>{t.voz.troca.titulo}</h3>
+          <p set:html={t.voz.troca.texto}></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="celular" id="celular" data-faixa="r2" data-modo="solo" data-titulo={t.celular.h2} data-versao={t.celular.versao}>
+    <div class="larg lado">
+      <div>
+        <h2 class="titulo">{t.celular.h2} <span>{t.celular.versao}</span></h2>
+        {t.celular.paragrafos.map((p) => <p>{<Fragment set:html={p} />}</p>)}
+      </div>
+      <div class="aparelhos">
+        <Picture src={foto('celular_passagem')} formats={['avif']} fallbackFormat="webp" widths={[300, 450, 600, 780]} sizes="(min-width: 700px) 300px, 44vw" quality={62} alt={t.celular.altPassagem} loading="lazy" decoding="async" />
+        <Picture src={foto('celular')} formats={['avif']} fallbackFormat="webp" widths={[300, 450, 600, 780]} sizes="(min-width: 700px) 300px, 44vw" quality={62} alt={t.celular.altTocando} loading="lazy" decoding="async" />
+      </div>
+    </div>
+  </section>
+
+  <section class="instalar" id="instalar" data-faixa="r6" data-modo="solo" data-titulo={t.instalar.h2} data-versao={t.instalar.versao}>
+    <div class="larg">
+      <h2 class="titulo">{t.instalar.h2} <span>{t.instalar.versao}</span></h2>
+      <p class="lide">{t.instalar.texto}</p>
+      <ol role="list" class="passos">
+        {t.instalar.passos.map((p) => (
+          <li>
+            <h3>{p.h3}</h3>
+            <p>{p.p}</p>
+            <div class="caixa vidro">
+              <b>{p.caixa.titulo}</b>
+              <p class="cliques">{p.caixa.teclas.map((tecla) => <kbd>{tecla}</kbd>)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div class="acoes">
+        <a class="baixar baixar-grande" data-baixar data-copiado={t.botao.copiado} href={t.baixar}><Fragment set:html={icon('download')} /><span class="rot-pc">{t.botao.pc}</span><span class="rot-cel">{t.botao.cel}</span></a>
+        <p class="nota" set:html={t.inicio.nota}></p>
+      </div>
+      <div class="colunas">
+        <p set:html={t.instalar.discord}></p>
+        <p>{t.instalar.nota} <a href="https://github.com/ritmelli/ritmelli-releases/releases/latest">{t.rodape.novidades}</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="duvidas" id="duvidas" data-faixa="r10" data-modo="solo" data-titulo={t.duvidas.h2} data-versao="">
+    <div class="larg lado">
+      <h2 class="titulo">{t.duvidas.h2}</h2>
+      <div>
         {t.duvidas.itens.map((d) => (
-          <details id={d.id || undefined} open={d.aberta}><summary>{d.pergunta}</summary><Fragment set:html={d.resposta} /></details>
+          <details id={d.id || undefined} name="duvidas"><summary>{d.pergunta}</summary><Fragment set:html={d.resposta} /></details>
         ))}
       </div>
     </div>
@@ -307,156 +265,27 @@ const b = t.sala.baloes;
 </main>
 
 <footer class="rodape">
-  <div class="wrap">
-    <a href={t.rodape.privacidadeHref}>{t.rodape.privacidade}</a>
-    <a href="https://github.com/ritmelli/ritmelli#code-signing-policy">{t.rodape.assinatura}</a>
-    <a href="https://github.com/ritmelli/ritmelli/blob/main/LICENSE">{t.rodape.licenca}</a>
-    <a href="https://github.com/ritmelli/ritmelli">{t.rodape.codigo}</a>
-    <span>{t.rodape.aviso}</span>
+  <div class="larg">
+    <nav aria-label="Ritmelli">
+      <a href="https://github.com/ritmelli/ritmelli">{t.rodape.codigo}</a>
+      <a href="https://github.com/ritmelli/ritmelli-releases/releases/latest">{t.rodape.novidades}</a>
+      <a href={t.rodape.privacidadeHref}>{t.rodape.privacidade}</a>
+      <a href="https://github.com/ritmelli/ritmelli/blob/main/LICENSE">{t.rodape.licenca}</a>
+      <a href="https://github.com/ritmelli/ritmelli#code-signing-policy">{t.rodape.assinatura}</a>
+    </nav>
+    <p>{t.rodape.aviso}</p>
   </div>
 </footer>
 
+<div class="doca vidro" role="region" aria-label={t.doca.aria} data-fora inert>
+  <button type="button" class="pausa" data-pausar={t.doca.pausar} data-tocar={t.doca.tocar}></button>
+  <a class="a-seguir" href="#passagem"><img src={capa('r3')} width="48" height="48" alt=""><span><small>{t.doca.aSeguir}</small><span class="nome"><strong>{t.passagem.h2}</strong> <i>{t.passagem.versao}</i></span></span></a>
+  <a class="baixar" data-baixar data-copiado={t.botao.copiado} href={t.baixar}><Fragment set:html={icon('download')} /><span class="rot-pc">{t.botao.pcCurto}</span><span class="rot-cel">{t.botao.celCurto}</span></a>
+</div>
+
 <script type="application/json" id="textos-js" is:inline set:html={textosJs}></script>
 <script>
-type Textos = {
-  bpmAjustando: string; bpmTravado: string; alinhando: string; balaoVirada: string; travado: string; balaoDj: string;
-  falas: Record<string, string>; pedalAlt: string; compartilhar: string; abraNoPc: string;
-  imgs: Record<string, { pedal: string; pedaleira: string }>;
-};
-const T: Textos = JSON.parse(document.getElementById('textos-js')?.textContent || '{}');
-
-/* Ato 1: pulso de batidas em pixel art demonstrando o ajuste de andamento no BPM */
-(function () {
-  var reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var batsA = document.querySelectorAll('#batidas-a .batida');
-  var batsB = document.querySelectorAll('#batidas-b .batida');
-  var trilhaB = document.getElementById('trilha-b');
-  var bpmB = document.getElementById('bpm-b');
-  var estado = document.getElementById('sync-estado');
-  var balaoDj = document.getElementById('balao-dj');
-  var btn = document.getElementById('btn-virada');
-  if (!batsA.length || !btn || !trilhaB || !bpmB || !estado || !balaoDj) return;
-
-  var passo = 0;
-  var simulando = false;
-
-  function pinta(i: number) {
-    batsA.forEach(function (el, idx) { el.classList.toggle('ativa', idx === i); });
-    batsB.forEach(function (el, idx) { el.classList.toggle('ativa', idx === i); });
-  }
-
-  pinta(0);
-  if (!reduzido) {
-    setInterval(function () {
-      passo = (passo + 1) % batsA.length;
-      pinta(passo);
-    }, 300);
-  }
-
-  btn.addEventListener('click', function () {
-    if (simulando) return;
-    simulando = true;
-    trilhaB.classList.remove('travada');
-    trilhaB.classList.add('ajustando');
-    bpmB.textContent = T.bpmAjustando;
-    estado.textContent = T.alinhando;
-    balaoDj.textContent = T.balaoVirada;
-
-    setTimeout(function () {
-      trilhaB.classList.remove('ajustando');
-      trilhaB.classList.add('travada');
-      bpmB.textContent = T.bpmTravado;
-      estado.textContent = T.travado;
-      balaoDj.textContent = T.balaoDj;
-      simulando = false;
-    }, reduzido ? 120 : 1200);
-  });
-})();
-
-/* Ato 2: os botões Mina e Lira trocam o print do pedal Troca de voz e a reação da lua na call */
-(function () {
-  var img = document.getElementById('img-pedal-troca') as HTMLImageElement | null;
-  var balao = document.getElementById('balao-voz');
-  var botoes = document.querySelectorAll<HTMLElement>('[data-escolhe-voz]');
-  if (!img) return;
-  var falas = T.falas;
-  var pedaleira = document.getElementById('img-pedaleira-dir') as HTMLImageElement | null;
-  new Image().src = T.imgs.lira.pedal;
-  new Image().src = T.imgs.lira.pedaleira;
-  botoes.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var voz = b.dataset.escolheVoz === 'lira' ? 'lira' : 'mina';
-      img.src = T.imgs[voz].pedal;
-      if (pedaleira) pedaleira.src = T.imgs[voz].pedaleira;
-      img.alt = T.pedalAlt.replace('{voz}', voz === 'mina' ? 'Mina' : 'Lira');
-      if (balao) balao.textContent = falas[voz];
-      botoes.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-    });
-  });
-})();
-
-/* Ato 3: gatilhos clicáveis dos Sons rápidos que piscam e trocam a reação na call */
-(function () {
-  var pads = document.querySelectorAll<HTMLElement>('.pad-btn');
-  var balao = document.getElementById('balao-sb');
-  if (!pads.length || !balao) return;
-
-  pads.forEach(function (pad) {
-    pad.addEventListener('click', function () {
-      pads.forEach(function (p) { p.classList.remove('disparo'); });
-      pad.classList.add('disparo');
-      balao.textContent = pad.dataset.pad || '';
-      setTimeout(function () { pad.classList.remove('disparo'); }, 260);
-    });
-  });
-})();
-
-/* Abre a dúvida antes de rolar até ela quando o clique vem de um link interno */
-(function () {
-  function abre(id: string) { var d = document.getElementById(id); if (d && d.tagName === 'DETAILS') (d as HTMLDetailsElement).open = true; }
-  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-    a.addEventListener('click', function () { abre((a.getAttribute('href') || '').slice(1)); });
-  });
-  if (location.hash) abre(location.hash.slice(1));
-})();
-
-/* No celular, baixar compartilha ou copia o link da página para abrir no PC */
-(function () {
-  if (!document.documentElement.classList.contains('cel')) return;
-  var url = location.origin + location.pathname;
-  document.querySelectorAll<HTMLAnchorElement>('[data-baixar]').forEach(function (a) {
-    a.setAttribute('role', 'button');
-    a.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); a.click(); } });
-    a.addEventListener('click', function (e) {
-      e.preventDefault();
-      function falhou() { a.textContent = T.abraNoPc.replace('{host}', location.host); }
-      if (navigator.share) {
-        navigator.share({ title: 'Ritmelli', text: T.compartilhar, url: url })
-          .catch(function (err) { if (!err || err.name !== 'AbortError') falhou(); });
-      } else {
-        navigator.clipboard.writeText(url).then(function () { a.textContent = a.dataset.copiado || ''; }, falhou);
-      }
-    });
-  });
-})();
-
-/* No PC, clicar em baixar abre o passo a passo dos avisos do navegador e do Windows */
-(function () {
-  var aviso = document.getElementById('aviso') as HTMLDetailsElement | null;
-  if (!aviso) return;
-  var pergunta = aviso.querySelector('summary');
-  var suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll<HTMLAnchorElement>('[data-baixar]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-      aviso.open = true;
-      setTimeout(function () {
-        if (pergunta) pergunta.focus({ preventScroll: true });
-        aviso.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
-      }, 400);
-    });
-  });
-})();
+import '../demo/page';
 </script>
 </body>
 </html>
