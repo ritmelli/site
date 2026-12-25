@@ -28,7 +28,7 @@ function foto(nome: string): ImageMetadata {
 const site = Astro.site ?? new URL('https://ritmelli.com');
 const absoluta = (caminho: string) => new URL(caminho, site).href;
 const canonica = absoluta(t.caminho);
-const textosJs = JSON.stringify(t.js).replace(/</g, '\\u003c');
+const textosJs = JSON.stringify({ recusa: t.js.recusa }).replace(/</g, '\\u003c');
 
 // cada secao toca uma faixa inventada, e a capa dela ilumina a pagina
 const capa = (id: string) => `/demo/covers/${id}.svg`;
@@ -70,13 +70,36 @@ const SONS = ['trumpet', 'clap', 'drum', 'bell', 'trophy', 'smile'];
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1538">
 <meta name="color-scheme" content="dark">
-<script is:inline>
-(function () {
+<script is:inline define:vars={{ compartilhar: t.js.compartilhar, abraNoPc: t.js.abraNoPc }}>
+  // No celular o botao de baixar envia o link da pagina, ou copia, para abrir no PC. Fica aqui, e nao no modulo, para
+  // o texto do botao nunca prometer isso antes de ele funcionar.
   var ua = navigator.userAgent, raiz = document.documentElement.classList;
   var celular = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   raiz.add('js');
-  if (celular && (navigator.share || navigator.clipboard)) raiz.add('cel');
-})();
+  if (celular && (navigator.share || navigator.clipboard)) {
+    raiz.add('cel');
+    var botao = function (evento) { return evento.target instanceof Element && evento.target.closest('[data-baixar]'); };
+    document.addEventListener('click', function (evento) {
+      var link = botao(evento);
+      if (!link) return;
+      evento.preventDefault();
+      var diz = function (texto) { link.querySelector('.rot-cel').textContent = texto; };
+      var falhou = function () { diz(abraNoPc.replace('{host}', location.host)); };
+      var url = location.origin + location.pathname;
+      if (navigator.share) {
+        navigator.share({ title: 'Ritmelli', text: compartilhar, url: url }).catch(function (erro) { if (!erro || erro.name !== 'AbortError') falhou(); });
+      } else navigator.clipboard.writeText(url).then(function () { diz(link.dataset.copiado); }, falhou);
+    });
+    document.addEventListener('keydown', function (evento) {
+      var link = evento.key === ' ' && botao(evento);
+      if (!link) return;
+      evento.preventDefault();
+      link.click();
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('[data-baixar]').forEach(function (link) { link.setAttribute('role', 'button'); });
+    });
+  }
 </script>
 </head>
 <body>
@@ -153,7 +176,7 @@ const SONS = ['trumpet', 'clap', 'drum', 'bell', 'trophy', 'smile'];
         <p set:html={t.microfone.sonsTexto}></p>
       </div>
       <div class="teclas">
-        {t.microfone.nomes.map((nome, i) => <button type="button" class="som vidro"><Fragment set:html={icon(SONS[i])} />{nome}</button>)}
+        {t.microfone.nomes.map((nome, i) => <button type="button" class="som vidro" disabled><Fragment set:html={icon(SONS[i])} />{nome}</button>)}
       </div>
     </div>
     <div class="larg colunas">
@@ -173,7 +196,7 @@ const SONS = ['trumpet', 'clap', 'drum', 'bell', 'trophy', 'smile'];
     <div class="larg">
       <div class="efeitos" role="group" aria-label={t.voz.escolha}>
         {EFEITOS.map(([id, desenho]) => (
-          <button type="button" class="efeito vidro" value={id} aria-pressed={String(id === 'robo')} data-nome={semHifen(app[`effect.${id}.name`])} data-desc={app[`effect.${id}.desc`]}>
+          <button type="button" class="efeito vidro" value={id} aria-pressed="false" disabled data-nome={semHifen(app[`effect.${id}.name`])} data-desc={app[`effect.${id}.desc`]}>
             <Fragment set:html={icon(desenho)} />{semHifen(app[`effect.${id}.name`])}
           </button>
         ))}

@@ -7,8 +7,7 @@ import { Lane, shaped, struck } from './lane';
 import { Player, type Lang } from './player';
 import voices from './voice.json';
 
-type Texts = { recusa: string; compartilhar: string; abraNoPc: string };
-const texts: Texts = JSON.parse(document.getElementById('textos-js')!.textContent!);
+const texts: { recusa: string } = JSON.parse(document.getElementById('textos-js')!.textContent!);
 const lang: Lang = document.documentElement.lang.startsWith('pt') ? 'pt' : 'en';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const one = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -38,6 +37,8 @@ Object.assign(window, { ritmelli: { player, window: windowView } });
     const next = player.state.queue.items[0]?.ref;
     if (next && next !== warmed) new Image().src = `${src(warmed = next)}.avif`;
     if (view?.out && view.into) {
+      // a fade before this one may have left it transparent
+      over.style.removeProperty('opacity');
       show(under, src(view.out.ref));
       show(over, src(view.into.ref));
       top = over;
@@ -61,29 +62,42 @@ Object.assign(window, { ritmelli: { player, window: windowView } });
     over.style.opacity = '0';
   }
 
-  player.subscribe(() => {
-    if (live()) over.style.removeProperty('opacity');
-    paint();
-  });
+  player.subscribe(paint);
   player.hear(paint);
   show(over, src(player.state.playback.track.ref));
   paint();
 })();
 
-/* The app's own window, over its picture, where there is room for it. */
+/* The app's own window, over its picture, where there is room for it. A window that gets too narrow gives the picture
+   back, and the frame waits hidden. */
 (function appWindow() {
   const place = one('.janela');
   const room = matchMedia('(min-width: 900px)');
   const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   // the layout of the app moves its pieces with moveBefore, which Safari does not have: there the picture stays
   if (saving || !('moveBefore' in Element.prototype)) return;
-  const open = () => {
-    if (!room.matches || place.querySelector('iframe')) return;
-    const frame = Object.assign(document.createElement('iframe'), { src: '/demo/window/', title: place.dataset.titulo });
-    addEventListener('ritmelli:window', () => place.setAttribute('data-viva', ''), { once: true });
-    place.append(frame);
+  let frame: HTMLIFrameElement | null = null;
+  let [ready, near] = [false, false];
+  const fit = () => {
+    if (frame) frame.hidden = !room.matches;
+    place.toggleAttribute('data-viva', ready && room.matches);
+    windowView.show(near && room.matches);
   };
-  new IntersectionObserver(([entry]) => windowView.show(entry.isIntersecting)).observe(place);
+  const open = () => {
+    if (room.matches && !frame) {
+      frame = Object.assign(document.createElement('iframe'), { src: '/demo/window/', title: place.dataset.titulo });
+      place.append(frame);
+    }
+    fit();
+  };
+  addEventListener('ritmelli:window', () => {
+    ready = true;
+    fit();
+  });
+  new IntersectionObserver(([entry]) => {
+    near = entry.isIntersecting;
+    fit();
+  }).observe(place);
   room.addEventListener('change', open);
   if ('requestIdleCallback' in window) requestIdleCallback(open, { timeout: 1500 });
   else setTimeout(open, 600);
@@ -95,11 +109,7 @@ Object.assign(window, { ritmelli: { player, window: windowView } });
   const view = player.view();
   new IntersectionObserver(([entry]) => view.show(entry.isIntersecting)).observe(place);
   hero(place, { send: (name: string, args: object) => player.send(name, args), mirror: view.mirror, t } as never);
-  one('.de-novo').addEventListener('click', () => {
-    player.setPlaying(true);
-    player.touring = true;
-    player.toTransition(0.5);
-  });
+  one('.de-novo').addEventListener('click', () => player.showNext());
 })();
 
 /* The lanes of sound. */
@@ -122,6 +132,7 @@ const SOUNDS = [
 ];
 all<HTMLButtonElement>('.som').forEach((button, i) => {
   let out = 0;
+  button.disabled = false;
   button.addEventListener('click', () => {
     player.setPlaying(true);
     mic.play(SOUNDS[i]);
@@ -141,8 +152,11 @@ all<HTMLButtonElement>('.som').forEach((button, i) => {
     one('.efeito-desc').textContent = button.dataset.desc!;
     voice.wake();
   };
-  for (const button of buttons) button.addEventListener('click', () => pick(button));
-  pick(buttons.find((button) => button.getAttribute('aria-pressed') === 'true') ?? buttons[0]);
+  for (const button of buttons) {
+    button.disabled = false;
+    button.addEventListener('click', () => pick(button));
+  }
+  pick(buttons.find((button) => button.value === 'robo')!);
 })();
 
 /* Each section plays its own track, so the page changes light as it goes. The dock names the next one, as the app does. */
@@ -216,35 +230,14 @@ all<HTMLButtonElement>('.som').forEach((button, i) => {
   open(location.hash.slice(1));
 })();
 
-/* On a phone the download button shares the link of the page, or copies it, to open on the PC. On a PC it also goes to
-   what to click in the warnings. */
+/* On a PC the download button also goes to what to click in the warnings. On a phone the script in the head of the page
+   shares the link instead. */
 (function download() {
-  const phone = document.documentElement.classList.contains('cel');
-  const address = location.origin + location.pathname;
-  for (const link of all<HTMLAnchorElement>('[data-baixar]')) {
-    const say = (text: string) => { link.querySelector(phone ? '.rot-cel' : '.rot-pc')!.textContent = text; };
-    if (!phone) {
-      link.addEventListener('click', (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
-        setTimeout(() => one('#instalar').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }), 400);
-      });
-      continue;
-    }
-    link.setAttribute('role', 'button');
-    link.addEventListener('keydown', (event) => {
-      if (event.key !== ' ') return;
-      event.preventDefault();
-      link.click();
-    });
+  if (document.documentElement.classList.contains('cel')) return;
+  for (const link of all('[data-baixar]')) {
     link.addEventListener('click', (event) => {
-      event.preventDefault();
-      const failed = () => say(texts.abraNoPc.replace('{host}', location.host));
-      if (navigator.share) {
-        navigator.share({ title: 'Ritmelli', text: texts.compartilhar, url: address })
-          .catch((error) => { if (error?.name !== 'AbortError') failed(); });
-      } else {
-        navigator.clipboard.writeText(address).then(() => say(link.dataset.copiado!), failed);
-      }
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+      setTimeout(() => one('#instalar').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }), 400);
     });
   }
 })();

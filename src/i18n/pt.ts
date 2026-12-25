@@ -149,13 +149,13 @@ export default {
         id: 'bloqueio',
         pergunta: 'O Windows ou o antivírus bloqueou de vez. E agora?',
         resposta:
-          '<p>Se não aparece “Executar assim mesmo”, em geral é o Controle Inteligente de Aplicativos, do Windows 11. Ele bloqueia apps sem assinatura e não abre exceção, então o Ritmelli só instala e funciona com ele desligado: Segurança do Windows, Controle de aplicativos e do navegador, Configurações do Controle Inteligente de Aplicativos. Desligar vale para todos os apps do PC. Num Windows 11 atualizado dá para religar depois, mas aí ele volta a bloquear o Ritmelli.</p><p>Se foi o antivírus, restaure o arquivo da quarentena e adicione o Ritmelli às exceções. Se puder, <a href="https://github.com/ritmelli/ritmelli/issues">conte para nós</a> qual antivírus foi e o que ele disse.</p>',
+          '<p>Se não aparece “Executar assim mesmo”, em geral é o Controle Inteligente de Aplicativos, do Windows 11. Ele bloqueia apps sem assinatura que não reconhece e não deixa liberar um só. Se foi ele que bloqueou, o Ritmelli só instala e funciona com ele desligado: Segurança do Windows, Controle de aplicativos e do navegador, Configurações do Controle Inteligente de Aplicativos. Desligar vale para todos os apps do PC. Num Windows 11 atualizado dá para religar depois, mas aí ele pode bloquear o Ritmelli de novo.</p><p>Se foi o antivírus, restaure o arquivo da quarentena e adicione o Ritmelli às exceções. Se puder, <a href="https://github.com/ritmelli/ritmelli/issues">conte para nós</a> qual antivírus foi e o que ele disse.</p>',
       },
       {
         id: '',
         pergunta: 'Funciona no meu PC?',
         resposta:
-          '<p>Funciona no Windows 10 e no 11 de 64 bits, com processador Intel ou AMD. Para conferir, abra Configurações, Sistema, Sobre: em Tipo de sistema deve aparecer “Sistema operacional de 64 bits, processador baseado em x64”. Em PC com processador ARM, como o Snapdragon, o instalador avisa e para.</p><p>Não precisa de placa de vídeo. Só a Troca de voz usa uma.</p>',
+          '<p>Funciona no Windows 10 e no 11 de 64 bits, com processador Intel ou AMD, fora do modo S (o que só aceita apps da Microsoft Store). Para conferir, abra Configurações, Sistema, Sobre: em Tipo de sistema deve aparecer “Sistema operacional de 64 bits, processador baseado em x64”, e em Edição não deve aparecer “modo S”. Em PC com processador ARM, como o Snapdragon, o instalador avisa e para.</p><p>Não precisa de placa de vídeo. Só a Troca de voz usa uma.</p>',
       },
       {
         id: '',

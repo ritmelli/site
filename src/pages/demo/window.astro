@@ -25,6 +25,13 @@ import '../../app/pieces/ambient/piece.js';
 import { mount } from '../../app/layouts/desk.js';
 
 mount(document.getElementById('app') as HTMLElement, { send, mirror, t });
+// the columns scroll from a click in the window until the mouse or the focus leaves it
+const use = (on: boolean) => document.documentElement.toggleAttribute('data-in-use', on);
+addEventListener('click', () => use(true));
+addEventListener('blur', () => use(false));
+document.documentElement.addEventListener('pointerleave', (event) => {
+  if (event.pointerType === 'mouse') use(false);
+});
 requestAnimationFrame(() => requestAnimationFrame(() => window.parent.dispatchEvent(new Event('ritmelli:window'))));
 </script>
 </body>

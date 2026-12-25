@@ -1,4 +1,6 @@
-/* On the page the window does not scroll inside, so the wheel stays with the page around it. The sheets of the app load
-   after this one, hence the longer selector. */
+/* The wheel belongs to the page around the window, so the columns scroll only by the focus of the keyboard, until a click
+   shows that the window is in use (window.astro). At the end of a column the page scrolls on. The sheets of the app
+   load after this one, hence the longer selector. */
 html, body { overflow: clip; }
-#app > .desk > :is(.column, .side-panel) { overflow: clip; }
+#app > .desk > :is(.column, .side-panel) { overflow: hidden; overscroll-behavior: auto; scrollbar-width: none; }
+[data-in-use] #app > .desk > :is(.column, .side-panel) { overflow-y: auto; }

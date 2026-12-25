@@ -80,6 +80,8 @@ export class Player {
   private aired = 0;
   private nextQid = 0;
   private nextPlay = 0;
+  /** The order of the queue before Shuffle, by qid. */
+  private built: string[] = [];
   private timer = 0;
   private waves = new Map<string, Promise<string>>();
   private refusal: string;
@@ -121,9 +123,12 @@ export class Player {
       },
       window: { welcome_seen: true, closing: false, chromeless: true, maximized: false },
     };
-    this.start(tracks[0].id);
+    const [first] = tracks;
+    this.state.playback.track = carried(first);
+    this.start(first.id);
     this.setTouring(true);
-    let left: number | null = null;
+    // a page opened in a hidden tab waits too
+    let left: number | null = document.hidden ? this.second() : null;
     document.addEventListener('visibilitychange', () => {
       // the tracks wait while the page is hidden
       if (document.hidden) left = this.second();
@@ -168,8 +173,9 @@ export class Player {
     return { frame: this.aired, seconds: second };
   }
 
-  private entry(track: Carried, similar: boolean) {
-    return { ...track, qid: `q${this.nextQid++}`, similar, kind: null, pinned: false, job: null, album_title: null, album_artist: null };
+  /** An entry of the queue. The ones the visitor put there are `mine`, and stay when another cover is clicked. */
+  private entry(track: Carried, similar: boolean, mine = false) {
+    return { ...track, mine, qid: `q${this.nextQid++}`, similar, kind: null, pinned: false, job: null, album_title: null, album_artist: null };
   }
 
   /** The queue, filled by Autoplay with the tracks after the last one it holds. */
@@ -184,16 +190,37 @@ export class Player {
     return { coming: planOf(playing, idOf(items[0].ref)), stage: 'armed', qid: items[0].qid };
   }
 
-  /** Plays a track, as a click on its cover does. */
-  start(id: string, second = 0, items: any[] = []) {
-    const track = found(id);
-    if (!track) return;
+  /** The history with the track on the deck at its end, as it leaves. */
+  private left() { return [...this.state.queue.history, this.entry(this.state.playback.track, false)].slice(-20); }
+
+  /** Puts a track on the deck. Another track than the one there turns Repeat off, as in the app. */
+  private load(id: string, second: number, items: any[], history: any[], status: string) {
+    const repeat = this.state.playback.repeat && this.track === id;
+    this.change({ playback: { track: carried(found(id)!), repeat, status, anchor: this.anchor(second, null) } });
     const queue = this.filled(items, id);
-    this.change({
-      playback: { track: carried(track), anchor: this.anchor(second, null) },
-      queue: { items: queue },
-      transition: { ...this.armed(queue, id), done: null },
-    });
+    this.change({ queue: { items: queue, history }, transition: { ...this.armed(queue, id), done: null } });
+  }
+
+  /** The track of a section of the page: a pause stays a pause, and the history is the visitor's alone. */
+  start(id: string, second = 0) {
+    const { playback, queue } = this.state;
+    this.load(id, second, queue.items.filter((each: any) => each.mine), queue.history, playback.status === 'paused' ? 'paused' : 'playing');
+  }
+
+  /** Plays a track the visitor asked for, over what is left of the queue. */
+  private play(id: string, items: any[], history = this.left()) {
+    this.touring = false;
+    this.load(id, 0, items, history, 'playing');
+  }
+
+  /** Shows a transition now. What keeps one from coming gives way: Repeat, an empty queue, or the overlap of the last. */
+  showNext() {
+    const items = this.state.queue.items.length ? this.state.queue.items : [this.entry(carried(after(this.track)), false)];
+    this.touring = true;
+    this.setPlaying(true);
+    this.change({ playback: { repeat: false }, queue: { items } });
+    this.change({ transition: { ...this.armed(items, this.track), done: null } });
+    this.toTransition(0.5);
   }
 
   /** The second from which the next transition is `calm` seconds away from showing. */
@@ -226,9 +253,11 @@ export class Player {
     this.change({ playback: { anchor: this.anchor(second, null) } });
   }
 
+  /** A pause also silences the quick sounds, and a track that ended plays again from its start. */
   setPlaying(on: boolean) {
+    if (!on && this.state.playback.on_top.length) this.change({ playback: { on_top: [] } });
     if (on === this.playing) return;
-    const second = this.second();
+    const second = this.state.playback.status === 'ended' ? 0 : this.second();
     const bent = this.bent;
     this.change({ playback: { status: on ? 'playing' : 'paused', anchor: this.anchor(second, bent) } });
   }
@@ -236,11 +265,10 @@ export class Player {
   /** The next track takes the deck at the second it came in, plus how late this ran. */
   private handOver(plan: Plan, late: number) {
     const [next, ...rest] = this.state.queue.items;
-    const gone = this.state.playback.track;
     const track = { ref: next.ref, title: next.title, duration: next.duration, channel: next.channel, thumb: next.thumb, tempo: next.tempo, video: null, similar: next.similar, seed_title: null };
     this.change({
       playback: { track, anchor: this.anchor(plan.start + reach(plan, late), plan) },
-      queue: { items: this.filled(rest, idOf(next.ref)), history: [...this.state.queue.history, this.entry(gone, false)].slice(-20) },
+      queue: { items: this.filled(rest, idOf(next.ref)), history: this.left() },
       transition: { coming: null, done: plan, stage: 'overlap', qid: null },
     });
   }
@@ -262,7 +290,10 @@ export class Player {
       return;
     }
     if (this.touring && done && since > TAIL_S + CALM_S && (this.untilNext() ?? 0) > LIVE_S + CALM_S) return this.toTransition(1);
-    if (second >= this.state.playback.track.duration) return this.start(after(this.track).id);
+    if (second >= this.state.playback.track.duration) {
+      if (this.state.playback.repeat) return this.seek(0);
+      return this.change({ playback: { status: 'ended', anchor: this.anchor(second, null) } });
+    }
     this.meter = { frame: this.frame(now), seconds: second, aired: this.aired, out_seconds: 0, track: 0, mic: 0, out: 0, ring: true, readers: 1 };
     for (const fn of this.hearers) fn();
     this.schedule();
@@ -297,26 +328,48 @@ export class Player {
       case 'waveform':
         return this.wave(idOf(args.ref)).then((columns) => done({ columns }), () => ({ ok: false, rev: this.rev, error: { key: '', params: {}, text: '' } }));
       case 'play':
-        if (args.on_top) this.playOnTop(args.id);
-        else { quit(); this.setPlaying(true); this.start(args.id); }
+        // the shelf holds the quick sounds too, and the app plays anything that short over the music
+        if (args.on_top || !found(args.id)) this.playOnTop(args.id);
+        else this.play(args.id, items.filter((each) => each.mine));
         return done();
       case 'play_queued': {
-        const at = items.findIndex((each) => each.qid === args.qid);
-        quit();
-        if (at >= 0) this.start(idOf(items[at].ref), 0, items.slice(at + 1));
+        const asked = items.find((each) => each.qid === args.qid);
+        if (asked) this.play(idOf(asked.ref), items.filter((each) => each !== asked));
         return done();
       }
-      case 'skip': quit(); if (items.length) this.start(idOf(items[0].ref), 0, items.slice(1)); return done();
-      case 'previous': quit(); this.start(this.second() > 3 || !queue.history.length ? this.track : idOf(queue.history.at(-1).ref)); return done();
+      case 'skip': if (items.length) this.play(idOf(items[0].ref), items.slice(1)); return done();
+      case 'previous': {
+        const last = queue.history.at(-1);
+        quit();
+        if (this.second() > 3 || !last) this.seek(0);
+        else this.play(idOf(last.ref), [this.entry(this.state.playback.track, false), ...items], queue.history.slice(0, -1));
+        return done();
+      }
       case 'toggle': this.setPlaying(!this.playing); return done();
       case 'pause': case 'stop': this.setPlaying(false); return done();
       case 'seek': quit(); this.seek(args.seconds); return done();
       case 'repeat': this.change({ playback: { repeat: args.on } }); queued(items); return done();
-      case 'shuffle': this.change({ queue: { shuffle: args.on } }); return done();
+      case 'shuffle': {
+        const similar = items.filter((each) => each.similar);
+        let mine = items.filter((each) => !each.similar);
+        if (args.on) {
+          this.built = mine.map((each) => each.qid);
+          for (let last = mine.length - 1; last > 0; last--) {
+            const at = Math.floor(Math.random() * (last + 1));
+            [mine[last], mine[at]] = [mine[at], mine[last]];
+          }
+        } else {
+          const place = (each: any) => (this.built.includes(each.qid) ? this.built.indexOf(each.qid) : Infinity);
+          mine = mine.toSorted((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
+        }
+        this.change({ queue: { shuffle: args.on } });
+        queued([...mine, ...similar]);
+        return done();
+      }
       case 'enqueue': {
         const track = found(args.id);
         if (!track) break;
-        const added = this.entry(carried(track), false);
+        const added = this.entry(carried(track), false, true);
         const chosen = items.findLastIndex((each) => !each.similar) + 1;
         queued(args.next ? [added, ...items] : items.toSpliced(chosen, 0, added));
         return done();

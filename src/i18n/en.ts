@@ -150,13 +150,13 @@ const en: typeof pt = {
         id: 'bloqueio',
         pergunta: 'Windows or my antivirus blocked it for good. Now what?',
         resposta:
-          '<p>If there\'s no “Run anyway”, it\'s usually Smart App Control, in Windows 11. It blocks unsigned apps with no exceptions, so Ritmelli only installs and runs with it turned off: Windows Security, App &amp; browser control, Smart App Control settings. That setting covers every app on your PC. On an up-to-date Windows 11 you can turn it back on later, but then it blocks Ritmelli again.</p><p>If it was your antivirus, restore the file from quarantine and add an exception for Ritmelli. If you can, <a href="https://github.com/ritmelli/ritmelli/issues">tell us</a> which antivirus it was and what it said.</p>',
+          '<p>If there\'s no “Run anyway”, it\'s usually Smart App Control, in Windows 11. It blocks unsigned apps it doesn\'t recognize, and you can\'t allow just one. If that\'s what blocked it, Ritmelli only installs and runs with it turned off: Windows Security, App &amp; browser control, Smart App Control settings. That setting covers every app on your PC. On an up-to-date Windows 11 you can turn it back on later, but then it may block Ritmelli again.</p><p>If it was your antivirus, restore the file from quarantine and add an exception for Ritmelli. If you can, <a href="https://github.com/ritmelli/ritmelli/issues">tell us</a> which antivirus it was and what it said.</p>',
       },
       {
         id: '',
         pergunta: 'Will it work on my PC?',
         resposta:
-          "<p>It works on 64-bit Windows 10 and 11, with an Intel or AMD processor. To check, open Settings, System, About: System type must say “64-bit operating system, x64-based processor”. On a PC with an ARM processor, such as Snapdragon, the installer tells you and stops.</p><p>You don't need a graphics card. Only the Voice changer uses one.</p>",
+          "<p>It works on 64-bit Windows 10 and 11, with an Intel or AMD processor, outside S mode (the one that only allows apps from the Microsoft Store). To check, open Settings, System, About: System type must say “64-bit operating system, x64-based processor”, and Edition must not say “S mode”. On a PC with an ARM processor, such as Snapdragon, the installer tells you and stops.</p><p>You don't need a graphics card. Only the Voice changer uses one.</p>",
       },
       {
         id: '',
