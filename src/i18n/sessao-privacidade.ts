@@ -22,7 +22,7 @@ const pt = {
         'O nosso serviço participa da chamada e recebe a voz de cada pessoa. O Discord também passa a ele a conta e o nome de cada uma no servidor, os comandos e botões usados e, mesmo sem sessão, quem está em cada canal de voz dos servidores em que ele funciona.',
         'A fala vai para o nosso servidor, no Brasil, e para empresas contratadas fora do Brasil, que a transformam em texto e geram as respostas. A lista está <a href="#empresas">mais abaixo</a>. A voz de quem abriu a sessão segue outra regra, na parte “Se você abriu a sessão”.',
         'O serviço atende pelo nome de Lucy. Só quando você chama a Lucy, enquanto espera a resposta dela e até logo depois, o texto do que você diz segue para as empresas que geram as respostas.',
-        'A fala que não é com a Lucy também vira texto, mas só para o serviço saber se é com ela e reconhecer um comando de música, como “pula”. Depois a fala é descartada, sem ir às empresas que geram as respostas. O comando vai ao computador de quem abriu a sessão, que também busca as músicas pedidas.',
+        'Fora desses momentos, o que você diz também vira texto, mas só para o serviço saber se você chamou a Lucy e reconhecer um comando de música, como “pula”. Depois a fala é descartada, sem ir às empresas que geram as respostas. O comando vai ao computador de quem abriu a sessão, que também busca as músicas pedidas.',
       ],
     },
     {
@@ -69,7 +69,7 @@ const pt = {
       {
         nome: 'OpenRouter, e o fornecedor do modelo de IA que ela escolhe',
         recebe:
-          'O que você diz à Lucy, o seu nome no servidor, a música que toca e as próximas, para gerar a resposta. A OpenRouter escolhe o fornecedor a cada pedido, e o nosso pedido só aceita quem não usa esse texto para treinar IA.',
+          'O que você diz à Lucy, o seu nome no servidor, a música que toca e as próximas, para gerar a resposta. A OpenRouter escolhe o fornecedor a cada pedido, e o nosso pedido só aceita quem, segundo a OpenRouter, não usa esse texto para treinar IA.',
         onde: 'Estados Unidos e outros países.',
         links: [
           ['Política de privacidade da OpenRouter', 'https://openrouter.ai/privacy'],
@@ -80,7 +80,7 @@ const pt = {
         nome: 'ElevenLabs',
         recebe:
           'O texto da resposta, que pode citar o seu nome, para virar voz. Pela política dela, a ElevenLabs pode guardar esse texto e usá-lo para treinar os modelos dela.',
-        onde: 'Estados Unidos.',
+        onde: 'Estados Unidos e outros países.',
         links: [['Política de privacidade da ElevenLabs', 'https://elevenlabs.io/privacy-policy']],
       },
       {
@@ -101,7 +101,8 @@ const pt = {
       ['Os erros, sem o que foi dito e sem o nome de ninguém', 'Até 30 dias, no nosso servidor'],
       ['A conta de quem pede para não ser ouvido', 'Até a pessoa voltar atrás, e sai das nossas cópias em até um dia'],
       ['A lista dos servidores do Discord em que o serviço funciona, e nunca quem está neles', 'Enquanto ele funcionar neles'],
-      ['Quem está em cada canal, os convites, os códigos de acesso e quem abriu a tela da sessão no Discord', 'Só na memória, até a sessão acabar, o código vencer ou o serviço reiniciar'],
+      ['Quem está em cada canal de voz', 'Só na memória, até a pessoa sair do canal ou o serviço reiniciar'],
+      ['Os convites, os códigos de acesso e quem abriu a tela da sessão no Discord', 'Só na memória, até a sessão acabar, o código vencer ou o serviço reiniciar'],
       ['O som, o texto do que foi dito, os nomes, o lugar da sessão e os títulos das músicas', 'Só na memória, nunca em disco nem em registro'],
     ],
     nota: 'Os prazos valem também nas nossas cópias. Não guardamos o áudio nem o texto do que foi dito.',
@@ -127,7 +128,7 @@ const en: typeof pt = {
         "Our service is in the call and receives each person's voice. Discord also gives it each person's account and name on the server, the commands and buttons used and, even without a session, who is in each voice channel of the servers where it works.",
         'The speech goes to our server in Brazil and to companies we hire outside Brazil, which turn it into text and generate the answers. The list is <a href="#empresas">below</a>. The voice of whoever opened the session follows another rule, under “If you opened the session”.',
         'The service answers to the name Lucy. Only when you call Lucy, while you wait for her answer and until just after it, does the text of what you say go on to the companies that generate the answers.',
-        "Speech that isn't meant for Lucy is also turned into text, but only so the service can tell whether it is meant for her and recognize a music command, such as “skip”. The speech is then discarded, without going to the companies that generate the answers. The command goes to the computer of whoever opened the session, which also searches for the requested songs.",
+        'Outside those moments, what you say is also turned into text, but only so the service can tell whether you called Lucy and recognize a music command, such as “skip”. The speech is then discarded, without going to the companies that generate the answers. The command goes to the computer of whoever opened the session, which also searches for the requested songs.',
       ],
     },
     {
@@ -174,7 +175,7 @@ const en: typeof pt = {
       {
         nome: 'OpenRouter, and the AI model provider it chooses',
         recebe:
-          "What you say to Lucy, your name on the server, the song that is playing and the next ones, to generate the answer. OpenRouter chooses the provider for each request, and our request only accepts one that doesn't use this text to train AI.",
+          "What you say to Lucy, your name on the server, the song that is playing and the next ones, to generate the answer. OpenRouter chooses the provider for each request, and our request only accepts one that, according to OpenRouter, doesn't use this text to train AI.",
         onde: 'United States and other countries.',
         links: [
           ["OpenRouter's privacy policy", 'https://openrouter.ai/privacy'],
@@ -185,7 +186,7 @@ const en: typeof pt = {
         nome: 'ElevenLabs',
         recebe:
           'The text of the answer, which may mention your name, to turn it into speech. Under its policy, ElevenLabs may keep this text and use it to train its models.',
-        onde: 'United States.',
+        onde: 'United States and other countries.',
         links: [["ElevenLabs' privacy policy", 'https://elevenlabs.io/privacy-policy']],
       },
       {
@@ -206,7 +207,8 @@ const en: typeof pt = {
       ["The errors, without what was said and without anyone's name", 'Up to 30 days, on our server'],
       ['The account of anyone who asks not to be heard', 'Until they change their mind, and it leaves our backups within a day'],
       ['The list of Discord servers where the service works, and never who is in them', 'While it works on them'],
-      ['Who is in each channel, the invites, the access codes and who opened the session screen in Discord', 'Only in memory, until the session ends, the code expires or the service restarts'],
+      ['Who is in each voice channel', 'Only in memory, until the person leaves the channel or the service restarts'],
+      ['The invites, the access codes and who opened the session screen in Discord', 'Only in memory, until the session ends, the code expires or the service restarts'],
       ['The sound, the text of what was said, the names, where the session is and the song titles', 'Only in memory, never on disk or in logs'],
     ],
     nota: "The same limits apply to our backups. We don't keep the audio or the text of what was said.",
