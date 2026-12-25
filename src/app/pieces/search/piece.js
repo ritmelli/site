@@ -1,0 +1,579 @@
+import { notice } from "../../notice.js";
+import { NO_REPLY } from "../../send.js";
+import { said } from "../../texts.js";
+import { popBack, pushBack } from "../back.js";
+import { cover } from "../cover.js";
+import { icon } from "../icons.js";
+import { scrollBehavior } from "../motion.js";
+import { covered, onEscape } from "../overlay.js";
+import { pressUnderFinger } from "../press.js";
+import { noticeQueued } from "../queue/queued.js";
+import { refract } from "../refraction.js";
+import { paintSave, pressSave, saveButton, saveLook, videoOf, videoOn } from "../save/button.js";
+import "../sheen.js";
+import { askRecordMenu } from "../shelf/menu.js";
+import { tempoText } from "../tempo.js";
+import { splitTitle } from "../title.js";
+
+/** @import { LibraryRecord, Message } from "../../contract.js" */
+/** @import { Tools } from "../../main.js" */
+/** @import { Reply } from "../../send.js" */
+/**
+ * @typedef {{ref: string, title: string, duration: number | null, channel: string | null, thumb: string | null}} Hit
+ */
+/**
+ * @typedef {{text: string, link: string | null, hits: readonly Hit[], busy: boolean, failed: Message | null, asked: number,
+ *   dry: number, more: boolean, stuck: boolean, end: boolean}} Looked
+ */
+
+const PAUSE_MS = 600;
+const FEWEST = 3;
+const PAGE = 20;
+const LAST = 200;
+const DRY = 2;
+const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
+const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
+const RATE_LIMIT = /429|too many/i;
+const TOUCH = matchMedia("(pointer: coarse)");
+const NARROW = matchMedia("(max-width: 899.98px)");
+const COMPACT = matchMedia("(max-width: 999.98px)");
+const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
+const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
+<path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
+const PLACE = `<button class="pill" type="button">${icon("search")}<span class="wide"></span><span class="short"></span>
+<kbd>Ctrl+K</kbd><span class="badge" hidden>${icon("wifi-off")}<span></span></span></button><div class="overlay">
+<form role="search">
+<input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"><button class="magnifier" type="submit">
+${icon("search")}</button><button class="clear" type="button">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button class="esc" type="button">Esc</button></form><button class="cancel" type="button" hidden></button>
+<div class="found" hidden><h2 class="sr"></h2>
+<p class="status" role="status"></p><p class="error" role="alert"></p>
+<div class="roll"><h3 class="group" hidden></h3><ul></ul><p class="more" aria-live="polite"></p>
+<div class="shelf" hidden><h3 class="group"></h3><ul></ul></div></div></div></div>`;
+const SHELF_HITS = 5;
+
+/** @param {string} text */
+const folded = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** @param {number} seconds */
+function clock(seconds) {
+  const whole = Math.floor(seconds);
+  const two = (/** @type {number} */ part) => String(part).padStart(2, "0");
+  const [hours, minutes, rest] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+  return hours ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
+}
+
+/**
+ * @param {string} tag
+ * @param {string} name
+ * @param {string} [text]
+ */
+function made(tag, name, text = "") {
+  return Object.assign(document.createElement(tag), { className: name, textContent: text });
+}
+
+/**
+ * @param {Reply} reply
+ */
+function told(reply) {
+  if (!reply.ok) notice(reply.error);
+}
+
+/**
+ * @param {string} link
+ * @returns {Hit}
+ */
+function pasted(link) {
+  const video = LINK.exec(link)?.[1];
+  const thumb = video ? `https://i.ytimg.com/vi/${video}/mqdefault.jpg` : null;
+  return { ref: `youtube:${video ?? link}`, title: link, duration: null, channel: null, thumb };
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Tools} tools
+ */
+export function mount(root, { send, mirror, t }) {
+  const style = new URL("piece.css", import.meta.url).href;
+  document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: style }));
+  root.innerHTML = PLACE;
+  const pick = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
+  const input = /** @type {HTMLInputElement} */ (pick("input"));
+  const [found, heading, status, error, list, tail] = [".found", "h2", ".status", ".error", "ul", ".more"].map(pick);
+  const [roll, pill, overlay, form, cancel] = [".roll", ".pill", ".overlay", "form", ".cancel"].map(pick);
+  const [youtube, shelf, shelfList] = [".roll > .group", ".shelf", ".shelf ul"].map(pick);
+  const [wide, kbd, badge] = [".pill .wide", ".pill kbd", ".pill .badge"].map(pick);
+  const lit = Boolean(root.closest(".desk"));
+  const down = () => Boolean(mirror.state.library?.youtube_down);
+  const worded = (/** @type {string} */ part, /** @type {"download" | "check"} */ drawing, /** @type {string} */ key) =>
+    `<span class="${part}">${icon(drawing)}${made("span", "", t(key)).outerHTML}</span>`;
+  const gauge = '<span class="gauge"><span class="ring" aria-hidden="true"></span><span class="percent"></span></span>';
+  const looks = lit
+    ? worded("get", "download", "search.result.download") + worded("kept", "check", "search.result.saved") + gauge
+    : `<span class="get">${icon("download")}</span>${gauge}<span class="kept">${icon("check")}</span>`;
+  const count = made("span", "count");
+  const watcher = new IntersectionObserver(
+    (seen) => {
+      if (seen.some((each) => each.isIntersecting)) next();
+    },
+    { rootMargin: "0px 0px 600px 0px" },
+  );
+  /** @type {Looked | null} */
+  let looked = null;
+  /** @type {readonly Hit[]} */
+  let drawn = [];
+  let timer = 0;
+  let opened = false;
+  let pressed = false;
+  let shelfDrawn = "[]";
+  let pane = document.body.dataset.pane;
+  let youtubeDown = false;
+
+  /**
+   * Opens the search and gives its field the focus: on the desk, the search over the page; elsewhere, the field in
+   * its place.
+   */
+  function open() {
+    opened = lit;
+    show();
+    input.focus();
+  }
+
+  /** Closes the search over the desk, and gives the focus back to its pill when it was in the search or fell. */
+  function shut() {
+    const inside = root.contains(document.activeElement) || document.activeElement === document.body;
+    opened = false;
+    show();
+    if (inside) pill.focus();
+  }
+
+  function show() {
+    overlay.hidden = lit && !opened;
+    root.toggleAttribute("data-open", opened);
+  }
+
+  /**
+   * @param {string} text
+   * @param {number} start
+   * @returns {Promise<readonly Hit[] | Message>}
+   */
+  async function ask(text, start) {
+    const reply = await send("search", { text, count: PAGE, start });
+    return reply.ok ? /** @type {{hits: Hit[]}} */ (reply.data).hits : reply.error;
+  }
+
+  /** @param {string} text */
+  function fresh(text) {
+    return !looked || Boolean(looked.link) || looked.text !== text || Boolean(looked.failed);
+  }
+
+  /**
+   * Whether open results hold an entry of history, so a back closes them before their pane: on a narrow screen, in the
+   * Shelf pane of the phone, where they lie over the shelf. In another pane a back closes the pane.
+   */
+  function holdsEntry() {
+    return NARROW.matches && pane === "shelf";
+  }
+
+  /** @param {string} text */
+  async function look(text) {
+    const link = PASTED.test(text) ? text : null;
+    const hits = link ? [pasted(link)] : looked && !looked.link ? looked.hits : [];
+    /** @type {Looked} */
+    const now = {
+      text, link, hits, busy: !link, failed: null, asked: PAGE, dry: 0, more: false, stuck: false, end: false,
+    };
+    looked = now;
+    roll.scrollTop = 0;
+    draw();
+    if (holdsEntry()) {
+      scrollTo({ top: 0, behavior: scrollBehavior() });
+      pushBack("search", close);
+    }
+    if (link) return;
+    const first = await ask(text, 0);
+    if (looked !== now) return;
+    now.busy = false;
+    if ("key" in first) now.failed = first;
+    else Object.assign(now, { hits: first, end: !first.length });
+    draw();
+    again();
+  }
+
+  async function next() {
+    const now = looked;
+    if (!now || now.link || now.busy || now.more || now.end || now.failed) return;
+    Object.assign(now, { more: true, stuck: false });
+    draw();
+    const page = await ask(now.text, now.asked);
+    if (looked !== now) return;
+    Object.assign(now, { more: false, stuck: "key" in page });
+    if (!("key" in page)) {
+      const seen = new Set(now.hits.map((hit) => hit.ref));
+      const added = page.filter((hit) => !seen.has(hit.ref));
+      now.asked += PAGE;
+      now.dry = added.length ? 0 : now.dry + 1;
+      now.hits = added.length ? [...now.hits, ...added] : now.hits;
+      now.end = !page.length || now.dry >= DRY || now.asked >= LAST;
+    }
+    draw();
+    if (!now.stuck) again();
+  }
+
+  function again() {
+    watcher.disconnect();
+    watcher.observe(tail);
+  }
+
+  function hide() {
+    clearTimeout(timer);
+    looked = null;
+    draw();
+    popBack("search");
+  }
+
+  function close() {
+    input.value = "";
+    hide();
+  }
+
+  /** @param {Message | null} failed */
+  function showError(failed) {
+    if (!failed) {
+      error.replaceChildren();
+    } else if (failed.key === NO_REPLY) {
+      error.replaceChildren(made("strong", "", `${t("search.error.offline")} `), t("search.error.offline_hint"));
+    } else if (failed.key === "search.failed") {
+      const { detail: given = "" } = failed.params;
+      const detail = typeof given === "string" ? given : said(given);
+      const hint = t(RATE_LIMIT.test(detail) ? "search.error.rate_limit_hint" : "search.error.youtube_hint");
+      error.replaceChildren(
+        made("strong", "", `${t("search.error.youtube")} `),
+        hint,
+        made("small", "detail", t("search.error.detail", { detail })),
+      );
+    } else {
+      error.replaceChildren(made("strong", "", said(failed)));
+    }
+  }
+
+  /**
+   * Cancel shows on the phone: in the pane of the magnifier, and on the Shelf while the field holds text, as the
+   * approved prototype shows it there, or while results are open, which stay when the field is emptied, by the × or by
+   * hand.
+   */
+  function showCancel() {
+    cancel.hidden = pane !== "search" && (pane !== "shelf" || (!looked && !input.value));
+  }
+
+  function draw() {
+    found.hidden = !looked;
+    showCancel();
+    if (!looked) return;
+    const { text, link, hits, busy, failed, more, stuck, end } = looked;
+    const youtubeHidden = lit && youtubeDown && !link;
+    heading.textContent = link ? t("search.pasted_link") : t("search.results_for", { query: text });
+    youtube.hidden = !hits.length || youtubeHidden;
+    if (youtubeHidden && list.contains(document.activeElement)) input.focus();
+    list.hidden = tail.hidden = youtubeHidden;
+    drawShelf();
+    const none = !youtubeHidden && !busy && !failed && !hits.length && !shelfList.childElementCount;
+    status.classList.toggle("none", lit && none);
+    status.classList.toggle("youtube-down", youtubeHidden);
+    if (youtubeHidden) status.textContent = t("search.youtube_down.group");
+    else if (busy) status.replaceChildren(made("span", "lamp"), t("search.searching"));
+    else if (lit && none) {
+      status.innerHTML = icon("search");
+      status.append(made("strong", "", t("search.no_match")), made("small", "", t("search.no_match_hint")));
+    } else status.textContent = link ? t("search.link_hint") : none ? t("search.no_results") : "";
+    showError(youtubeHidden && failed?.key === "search.failed" ? null : failed);
+    const over = end && hits.length ? t("search.end") : "";
+    if (more) tail.replaceChildren(made("span", "lamp"), t("search.loading_more"));
+    else if (stuck) tail.textContent = t(lit && !shelf.hidden ? "search.more_failed_short" : "search.more_failed");
+    else tail.textContent = over;
+    if (hits !== drawn) {
+      const grown = drawn.length > 0 && drawn.every((hit, at) => hits[at] === hit);
+      const rows = hits.slice(grown ? drawn.length : 0).map((hit) => row(hit, link));
+      if (grown) list.append(...rows);
+      else list.replaceChildren(...rows);
+      drawn = hits;
+    }
+    mark();
+  }
+
+  /**
+   * The records of the shelf whose title, channel or album holds the text, each by its song and its artist, as the
+   * shelf names it: on the desk the first SHELF_HITS, in a group under the YouTube rows; on the phone all of them, in a
+   * group over the line of the YouTube search and its rows, so they keep their place as that line comes and goes; on
+   * the Shelf its title tells how many. Tells whether they changed; a focus on a row that leaves goes to the field.
+   */
+  function drawShelf() {
+    const asked = looked && !looked.link ? folded(looked.text) : "";
+    const named = (/** @type {string | null} */ name) => Boolean(name && folded(name).includes(asked));
+    const records = (mirror.state.library?.shelf ?? [])
+      .filter((each) => asked && [each.title, each.channel, each.album_title, each.album_artist].some(named))
+      .slice(0, lit ? SHELF_HITS : undefined);
+    const shown = JSON.stringify(records.map((each) => [each.id, each.title, each.channel, each.album_title,
+      each.album_artist, each.thumb, each.duration, lit ? null : each.tempo]));
+    if (shown === shelfDrawn) return false;
+    shelfDrawn = shown;
+    const held = shelfList.contains(document.activeElement);
+    shelf.hidden = !records.length;
+    count.textContent = ` · ${records.length}`;
+    shelfList.replaceChildren(...records.map((each) => {
+      const { song, artist } = splitTitle(each, t("shelf.untitled"));
+      const { id, title, duration, thumb } = each;
+      return row({ ref: `shelf:${id}`, title: song, duration, channel: artist || null, thumb }, null, title, each);
+    }));
+    if (held) input.focus();
+    return true;
+  }
+
+  function mark() {
+    const deck = mirror.state.playback;
+    for (const save of /** @type {NodeListOf<HTMLButtonElement>} */ (list.querySelectorAll(".save"))) {
+      paintSave(save, mirror.state, t, looks);
+      const { video = "", title = "" } = save.dataset;
+      const { look, percent } = saveLook(mirror.state, video);
+      /** @type {HTMLElement} */ (save.querySelector(".percent")).textContent = `${percent}%`;
+      const li = /** @type {HTMLElement} */ (save.parentElement);
+      const line = /** @type {HTMLElement} */ (li.querySelector(".line"));
+      const from = /** @type {HTMLElement} */ (li.querySelector(".from"));
+      const status =
+        deck?.track && (deck.track.video === video || deck.track.ref === `youtube:${video}`) ? deck.status : "ended";
+      const failed = look === "retry";
+      li.toggleAttribute("data-on-deck", status !== "ended");
+      li.toggleAttribute("data-loading", status === "loading");
+      from.classList.toggle("failed", failed);
+      from.textContent = failed ? t("search.result.download_failed") : (li.dataset.from ?? "");
+      const play = status === "ended" ? "search.result.play" : "search.result.play_on_deck";
+      line.setAttribute("aria-label", t(play, { title }));
+    }
+    if (lit) markQueued();
+  }
+
+  /** On the desk, + Queue of a row reads Queued while the queue holds its video or its record. */
+  function markQueued() {
+    const items = mirror.state.queue?.items ?? [];
+    for (const queue of /** @type {NodeListOf<HTMLElement>} */ (roll.querySelectorAll(".queue"))) {
+      const { ref = "" } = queue.dataset;
+      const video = videoOn(mirror.state, ref);
+      const same = (/** @type {(typeof items)[number]} */ each) =>
+        each.ref === ref || (video !== "" && videoOn(mirror.state, each.ref, each.video) === video);
+      queue.toggleAttribute("data-queued", items.some(same));
+    }
+  }
+
+  /**
+   * @param {Hit} hit
+   * @param {string | null} link
+   * @param {string} [name] the title in full, for the tooltip and the names a screen reader reads, when the row shows
+   *   a shorter one
+   * @param {LibraryRecord} [record] the record of the shelf the row shows
+   */
+  function row(hit, link, name = hit.title, record) {
+    const { ref, title, channel, thumb, duration } = hit;
+    const video = videoOf(ref);
+    const id = ref.startsWith("shelf:") ? ref.slice("shelf:".length) : "";
+    const li = document.createElement("li");
+    const line = made(video || id ? "button" : "div", "line");
+    const from = link ? t("search.pasted_link") : (channel ?? t("search.result.no_channel"));
+    const words = made("span", "words");
+    const sub = made("span", "sub");
+    sub.append(made("span", "lamp"), made("span", "from", from));
+    words.append(Object.assign(made("span", "title", title), { title: name }), sub);
+    line.append(cover({ ref, title: link && !thumb ? from : title, thumb }, false), words);
+    if (duration) {
+      sub.append(made("span", "time", `· ${clock(duration)}`));
+      line.append(made("span", "time", clock(duration)));
+    }
+    li.append(line);
+    if (!video && !id) return li;
+    if (lit) line.append(Object.assign(made("span", "play"), { innerHTML: icon("play") }));
+    const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
+    const queue = made("button", "queue");
+    if (lit) queue.append(made("span", "add", t("search.result.add")), made("span", "queued", t("search.result.queued")));
+    else queue.innerHTML = QUEUE;
+    queue.setAttribute("aria-label", t("search.result.queue", { title: name }));
+    queue.dataset.ref = ref;
+    if (id) line.setAttribute("aria-label", t("search.result.play", { title: name }));
+    line.addEventListener("click", () => {
+      (id ? send("play", { id }) : send("play_now", about)).then(told);
+      if (lit) shut();
+      else close();
+    });
+    queue.addEventListener("click", () => {
+      send("enqueue", id ? { id } : about).then((reply) => noticeQueued(reply, name, false, { t }));
+    });
+    if (video) {
+      li.dataset.from = from;
+      const save = saveButton(video, title);
+      save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
+      li.append(save);
+    }
+    if (record && !lit) li.append(...shelved(record, name, words, sub));
+    li.append(queue);
+    return li;
+  }
+
+  /**
+   * On the phone, what a record of the shelf adds to its row, as the approved prototype draws it, for the sheet to show
+   * those of the open pane: on the Shelf, its tempo after its channel, Saved under them, and ⋯, which opens its menu;
+   * in the pane of the magnifier, which holds no menu, a ✓.
+   * @param {LibraryRecord} record
+   * @param {string} name
+   * @param {HTMLElement} words
+   * @param {HTMLElement} sub
+   */
+  function shelved(record, name, words, sub) {
+    const tempo = tempoText(record, t);
+    if (tempo) sub.append(made("span", "bpm", `· ${tempo}`));
+    const saved = made("span", "on-shelf", t("search.saved"));
+    saved.insertAdjacentHTML("afterbegin", icon("check"));
+    words.append(saved);
+    const options = made("button", "options");
+    options.innerHTML = icon("more");
+    options.setAttribute("aria-label", t("search.options", { title: name }));
+    options.addEventListener("click", (event) => askRecordMenu(event, options, record.id));
+    const tick = made("span", "tick");
+    tick.innerHTML = icon("check");
+    tick.setAttribute("role", "img");
+    tick.setAttribute("aria-label", t("search.saved"));
+    return [options, tick];
+  }
+
+  const short = lit ? COMPACT : NARROW;
+  const showPrompt = () => {
+    const key = youtubeDown
+      ? "search.youtube_down.prompt"
+      : pane === "search"
+        ? "search.prompt_song"
+        : pane === "shelf"
+          ? "search.prompt_shelf"
+          : short.matches
+            ? "search.prompt_short"
+            : "search.prompt";
+    input.placeholder = t(key);
+  };
+
+  /**
+   * While YouTube is down, names the search of the shelf in the field and in its name for screen readers, and in the
+   * wide text of the pill of the desk, which the compact window hides; the pill hides Ctrl+K and shows Offline at its
+   * end.
+   */
+  function showDown() {
+    youtubeDown = down();
+    const words = t(youtubeDown ? "search.youtube_down.prompt" : "search.prompt");
+    badge.hidden = !youtubeDown;
+    kbd.hidden = youtubeDown;
+    wide.textContent = words;
+    input.setAttribute("aria-label", words);
+    showPrompt();
+  }
+
+  short.addEventListener("change", showPrompt);
+  pick(".pill .short").textContent = t("search.pill_short");
+  pick(".pill .badge > span").textContent = t("search.youtube_down.badge");
+  showDown();
+  youtube.textContent = t(lit ? "search.group.youtube" : "search.on_youtube");
+  pick(".shelf .group").replaceChildren(t(lit ? "search.group.shelf" : "search.on_shelf"), count);
+  if (!lit) roll.prepend(shelf, status, error);
+  pill.setAttribute("aria-keyshortcuts", "Control+K");
+  cancel.textContent = t("search.cancel");
+  const magnifier = pick(".magnifier");
+  magnifier.setAttribute("aria-label", t("search.submit"));
+  const esc = pick(".esc");
+  esc.title = t("search.close");
+  if (lit) {
+    magnifier.tabIndex = -1;
+    pill.classList.add("glass-anchored", "sheen");
+    refract(pill, "anchored");
+    for (const glass of [form, found]) {
+      glass.classList.add("glass-floating");
+      refract(glass, "floating");
+    }
+  }
+  show();
+  const clear = pick(".clear");
+  clear.title = t("search.clear");
+  short.addEventListener("change", () => {
+    if (document.activeElement === clear && !clear.checkVisibility()) input.focus();
+  });
+  clear.addEventListener("click", () => {
+    clearTimeout(timer);
+    input.value = "";
+    showCancel();
+    input.focus();
+  });
+  pressUnderFinger(root, ".magnifier, .clear");
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    showCancel();
+    const text = input.value.trim();
+    if (PASTED.test(text)) look(text);
+    else if (text.length >= FEWEST) {
+      timer = setTimeout(() => {
+        if (fresh(text)) look(text);
+      }, PAUSE_MS);
+    }
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearTimeout(timer);
+    const text = input.value.trim();
+    if (TOUCH.matches) input.blur();
+    if (!text) input.focus();
+    else if (fresh(text)) look(text);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || document.activeElement !== input) return;
+    if (!form.contains(/** @type {Node} */ (event.target))) input.blur();
+  }, true);
+  pill.addEventListener("click", open);
+  esc.addEventListener("click", shut);
+  overlay.addEventListener("pointerdown", (event) => {
+    pressed = event.target === overlay;
+  });
+  overlay.addEventListener("click", (event) => {
+    if (pressed && event.target === overlay) shut();
+  });
+  document.addEventListener("keydown", (event) => {
+    const asked = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k";
+    const target = root.contains(/** @type {Node | null} */ (event.target)) ? null : event.target;
+    if (!asked || covered(target, "search")) return;
+    event.preventDefault();
+    open();
+  });
+  document.addEventListener("ritmelli:open-search", open);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (covered()) event.preventDefault();
+    else close();
+  });
+  onEscape("search", () => (lit ? opened : Boolean(looked) && pane === "shelf"), lit ? shut : () => {
+    const inside = root.contains(document.activeElement);
+    close();
+    if (inside) input.focus();
+  });
+  /**
+   * The phone moves the search between the Shelf pane and the pane of the magnifier. Its field takes the text of the
+   * pane, and Cancel shows as the pane asks. Leaving the pane of the magnifier empties the search, as its Cancel does,
+   * and coming back to the Shelf with results puts back their entry of history.
+   */
+  document.addEventListener("ritmelli:pane", (event) => {
+    if (pane === "search") close();
+    pane = /** @type {CustomEvent<string>} */ (event).detail;
+    showPrompt();
+    draw();
+    if (looked && holdsEntry()) pushBack("search", close);
+  });
+  cancel.addEventListener("click", close);
+  mirror.subscribe(() => {
+    const turned = down() !== youtubeDown;
+    if (turned) showDown();
+    if (turned && lit && !youtubeDown && looked?.failed) look(looked.text);
+    else if (turned || drawShelf()) draw();
+    else mark();
+  });
+}

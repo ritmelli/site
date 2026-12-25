@@ -1,0 +1,31 @@
+---
+// The window of the app, inside the frame of the home page: the app's own pieces over the simulated player of that page.
+import '../../app/base.css';
+import '../../demo/window.css';
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ritmelli</title>
+<script is:inline>
+  if (window.parent === window) location.replace('/');
+  else document.documentElement.lang = window.parent.document.documentElement.lang;
+</script>
+</head>
+<body data-role="pc">
+<main id="app"></main>
+<script>
+import { mirror } from '../../app/mirror.js';
+import { send } from '../../app/send.js';
+import { t } from '../../app/texts.js';
+import '../../app/pieces/ambient/piece.js';
+import { mount } from '../../app/layouts/desk.js';
+
+mount(document.getElementById('app') as HTMLElement, { send, mirror, t });
+requestAnimationFrame(() => requestAnimationFrame(() => window.parent.dispatchEvent(new Event('ritmelli:window'))));
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+/**
+ * The waveforms of the page, kept by ref. A newer waveform request drops the one still waiting, so the page sends one at
+ * a time, and it never sends a second request for a waveform still on the way. A waveform kept for one of the refs a
+ * piece names serves the deck when that track goes on air. Each request names the layout of the page, phone or desk,
+ * so the app answers the phone and the pc on lanes of their own.
+ * - ask(tools, ...refs) follows the track on the deck and keeps its waveform. It asks for the waveform of each of refs
+ *   that the call before did not name, unless the page keeps it, and keeps the waveforms of refs until a call that does
+ *   not name them. Once the track on the deck has started, it asks for its waveform. A record of the shelf, drawn whole
+ *   from its file, is asked once, and not at all when the page kept its waveform when it came on the deck. Any other
+ *   track is asked again every 2 s for as long as it stays on the deck, whether its waveform grew or not: the deck
+ *   reads its stream, and a jump back fills what a jump ahead skipped. After a failure, it is asked again every 2 s up
+ *   to five times in a row, and then no more while it stays on the deck.
+ * - hush() stops following the track on the deck and names no ref, so nothing is asked, and no reply is kept, until the
+ *   next ask.
+ * - waveOf(ref) gives the waveform kept for ref, or null.
+ * - onWave(fn): fn runs after each waveform kept.
+ * - loudestOf(bytes, i) gives the byte of the loudest band of column i, which sets how tall the visor draws it.
+ */
+
+/** @import { Tools } from "../../main.js" */
+
+/** The seconds of the track in a column of a waveform. */
+export const STEP_S = 1 / 30;
+const AGAIN_MS = 2000;
+const RETRIES = 5;
+const LOUD_SHARE = 0.05;
+const AMPLITUDE = Float32Array.from({ length: 256 }, (_, byte) => (byte ? 10 ** (byte / 85 - 3) : 0));
+
+/** @typedef {ReturnType<typeof shaped>} Wave */
+
+/** @type {Map<string, Wave>} */
+const waves = new Map();
+/** @type {Map<string, Promise<Wave | null>>} */
+const waiting = new Map();
+/** @type {Set<() => void>} */
+const listeners = new Set();
+/** @type {Promise<unknown>} */
+let asking = Promise.resolve();
+let onDeck = "";
+/** @type {Set<string>} */
+let named = new Set();
+let asked = false;
+let retries = 0;
+let again = 0;
+
+/** @param {string} columns */
+function shaped(columns) {
+  const bytes = Uint8Array.from(atob(columns), (letter) => letter.charCodeAt(0));
+  const count = Math.floor(bytes.length / 3);
+  const loudest = new Uint32Array(256);
+  for (let i = 0; i < count; i++) loudest[loudestOf(bytes, i)]++;
+  let top = 255;
+  for (let sum = 0; top > 0 && sum < count * LOUD_SHARE; top--) sum += loudest[top];
+  const ceiling = Math.max(AMPLITUDE[top], 1e-3);
+  return { bytes, count, height: AMPLITUDE.map((amplitude) => Math.min(1, amplitude / ceiling) ** 0.8) };
+}
+
+/**
+ * @param {Uint8Array} bytes
+ * @param {number} i
+ */
+export function loudestOf(bytes, i) {
+  return Math.max(bytes[3 * i], bytes[3 * i + 1], bytes[3 * i + 2]);
+}
+
+/** @param {string} ref */
+export function waveOf(ref) {
+  return waves.get(ref) ?? null;
+}
+
+/** @param {() => void} fn */
+export function onWave(fn) {
+  listeners.add(fn);
+}
+
+/**
+ * The waveform of ref, or null when it was refused or had no reply. It is kept while ref is on the deck or named.
+ * @param {Tools} tools
+ * @param {string} ref
+ */
+function waveform({ send, mirror }, ref) {
+  const pending = waiting.get(ref);
+  if (pending) return pending;
+  const layout = mirror.role === "phone" ? "phone" : "desk";
+  const reply = asking.then(() => send("waveform", { ref, layout }));
+  asking = reply;
+  const wave = reply.then((got) => {
+    waiting.delete(ref);
+    if (!got.ok) return null;
+    const shape = shaped(/** @type {{columns: string}} */ (got.data).columns);
+    if (ref === onDeck || named.has(ref)) {
+      waves.set(ref, shape);
+      for (const fn of listeners) fn();
+    }
+    return shape;
+  });
+  waiting.set(ref, wave);
+  return wave;
+}
+
+/**
+ * @param {Tools} tools
+ * @param {string} ref
+ */
+function follow(tools, ref) {
+  waveform(tools, ref).then((wave) => {
+    if (ref !== onDeck || ref.startsWith("shelf:")) return;
+    if (wave) retries = 0;
+    else if (++retries > RETRIES) return;
+    again = setTimeout(follow, AGAIN_MS, tools, ref);
+  });
+}
+
+/**
+ * @param {Tools} tools
+ * @param {...string} refs
+ */
+export function ask(tools, ...refs) {
+  const deck = tools.mirror.state.playback;
+  const ref = deck?.track?.ref ?? "";
+  if (ref !== onDeck) {
+    clearTimeout(again);
+    [onDeck, asked, retries] = [ref, ref.startsWith("shelf:") && waves.has(ref), 0];
+  }
+  if (ref && !asked && !deck?.starting) {
+    asked = true;
+    follow(tools, ref);
+  }
+  const before = named;
+  named = new Set(refs.filter(Boolean));
+  for (const each of named) if (!before.has(each) && !waves.has(each)) waveform(tools, each);
+  for (const each of waves.keys()) if (each !== onDeck && !named.has(each)) waves.delete(each);
+}
+
+export function hush() {
+  clearTimeout(again);
+  [onDeck, named] = ["", new Set()];
+}

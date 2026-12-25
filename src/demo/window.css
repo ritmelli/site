@@ -1,0 +1,4 @@
+/* On the page the window does not scroll inside, so the wheel stays with the page around it. The sheets of the app load
+   after this one, hence the longer selector. */
+html, body { overflow: clip; }
+#app > .desk > :is(.column, .side-panel) { overflow: clip; }

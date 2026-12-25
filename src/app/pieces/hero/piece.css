@@ -1,0 +1,266 @@
+/* The hero, as the approved prototype of the glass desk draws it: the cover, and beside it the song on two lines, the
+   artist over its tempo and the save, the bars of its waveform, then the time with its bar; with nothing on the deck,
+   Nothing playing with the record to continue at its right. The error of the deck is a line under the title, under
+   the heading of the live transition, or under Nothing playing. Beside the title of a track it keeps to one line, and
+   the artist moves beside its tempo, as the prototype makes room for an alert:
+   while the tempo or the save shows, the hero is then no taller than without the error. Below 1000 px wide, all of it
+   is smaller, and the two lines of the song share one where they fit. The bar is 24 px tall over its track of 6 px, and
+   paints the share of the time that seek.js writes in --f up to the middle of its thumb, as wide as --thumb-width,
+   which the touch guard of seek.js reads, and which it does not draw. */
+#hero { color: var(--text); }
+/* The top of the cover, the left of the text and the room the text keeps above it while an alert lies over the hero,
+   which the desk layout reads to lay the alert there and to keep it inside that room. */
+:root {
+  --hero-cover: 268px; --hero-cover-top: 2px; --hero-cover-left: 34px; --hero-gap: 36px; --hero-alert-room: 66px;
+  --hero-text-left: calc(var(--hero-cover-left) + var(--hero-cover) + var(--hero-gap));
+}
+#hero .hero-normal {
+  display: flex; align-items: center; gap: var(--hero-gap); padding: var(--hero-cover-top) 8px 24px var(--hero-cover-left);
+}
+/* Inset the shadow before blurring it so it fades within the scrolling column, even at the top. */
+#hero .hero-cover {
+  flex: none; width: var(--hero-cover); height: var(--hero-cover); overflow: hidden; border-radius: 38px;
+  box-shadow: 0 36px 40px -16px rgb(0 0 0 / 54%), 0 0 0 1px rgb(255 255 255 / 24%);
+}
+#hero .cover {
+  position: relative; display: grid; place-items: center; height: 100%; container-type: inline-size;
+  font-weight: 700;
+}
+#hero .cover img { width: 100%; height: 100%; object-fit: cover; }
+#hero .cover :is(.ball, .ring) { position: absolute; border-radius: 50%; }
+#hero .cover .ring { border: 1.8cqw solid; opacity: .9; }
+#hero .cover .name {
+  position: absolute; inset: auto 9cqw 9cqw; overflow: hidden; overflow-wrap: anywhere; font-size: 15cqw; font-weight: 800;
+  line-height: .92; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+}
+#hero .hero-info {
+  display: flex; flex: 1; flex-direction: column; align-self: stretch; justify-content: center; min-width: 0;
+  padding-right: 8px;
+}
+/* The title clips its line, for the marquee and the ellipsis, and keeps room under it for the descenders of Segoe UI,
+   which go deeper than the short line: the room inside, given back outside, makes the hero no taller. */
+#hero .hero-title {
+  overflow: hidden; margin-bottom: calc(4px - .15em); padding-bottom: .15em; white-space: nowrap;
+  text-overflow: ellipsis; font-size: 52px; font-weight: 500; letter-spacing: -.025em; line-height: 1.04;
+}
+#hero .marquee { display: inline-flex; gap: 3rem; }
+#hero .marquee:not(:has(> :nth-child(2))) { display: inline; }
+#hero .hero-subtitle {
+  margin-bottom: 7px; font-size: 30px; font-weight: 300; letter-spacing: -.012em; line-height: 1.15;
+  color: rgb(244 247 255 / 92%);
+}
+#hero .hero-artist-row { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+#hero .hero-artist { font-size: 18px; letter-spacing: .06em; color: rgb(235 242 255 / 84%); }
+#hero .hero-tags { display: flex; align-items: center; gap: 10px; }
+#hero .hero-tags:not(:has(> :not([hidden]))) { display: none; }
+#hero .bpm-chip {
+  padding: 4px 13px; border: 1px solid rgb(255 255 255 / 16%); border-radius: 999px; background: rgb(255 255 255 / 11%);
+  font-size: 13px; color: rgb(240 245 255 / 90%);
+}
+#hero .save {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-block: -10px; padding: 0;
+  border: 0; border-radius: 50%; background: none;
+}
+#hero .save svg { width: 22px; height: 22px; }
+#hero .error { margin: -4px 0 14px; font-size: 15px; color: var(--ruby); }
+#hero .hero-info .error, #hero[data-short] .hero-live .error { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#hero:is([data-alert], [data-room], :has(.hero-text > .error:not([hidden]))) .hero-artist-row {
+  flex-direction: row; align-items: center; gap: 13px;
+}
+/* While an alert lies over the hero, the layout marks it with data-alert, as the prototype makes room for its alert:
+   the text keeps a fixed room below the top of the cover and sits at the bottom of the cover, with the artist beside
+   its tempo as for the error, and the big hero writes the song smaller, so the hero keeps its height. */
+#hero[data-alert] .hero-info { justify-content: flex-end; padding-top: var(--hero-alert-room); }
+@media (min-width: 1000px) {
+  #hero[data-alert] .hero-title { font-size: 38px; }
+  #hero[data-alert] .hero-subtitle { font-size: 22px; }
+  #hero[data-alert] .hero-artist-row { margin: 4px 0 8px; }
+}
+/* The bars of the waveform over the time, --tall high over a margin of --below and apart by their gap at least, as
+   the approved prototype draws them; piece.js draws as many as fit. Their room is that high whatever the text above
+   them holds, as in the prototype, lower in the big hero under data-room, and stays, empty, while the waveform is on
+   its way. The song, its error and its artist keep a block of their own, .hero-text, where their margins fold
+   together as before. */
+#hero .hero-wave { position: relative; }
+#hero .hero-wave .live-visor { position: absolute; inset: 0 0 6px; height: auto; padding: 0; }
+#hero .hero-wave:has(.live-visor) .waves { opacity: var(--overview, 0); }
+#hero .hero-wave .live-visor canvas { opacity: calc(1 - var(--overview, 0)); border-radius: 0; }
+#hero .hero-wave #visor::after {
+  content: ""; position: absolute; pointer-events: none; box-sizing: border-box;
+  width: var(--pin-width); left: 0; top: 0; translate: -50% 0; height: 100%; opacity: calc(1 - var(--overview, 1));
+  transform: var(--pin-place); transform-origin: top center; will-change: transform;
+  border-block: 2px solid white; border-radius: 2px;
+  background: linear-gradient(white, white) center / 2px 100% no-repeat;
+  filter: drop-shadow(0 0 4px rgb(255 255 255 / var(--pin-glow, 1)));
+}
+#hero .waves {
+  --tall: 40px; --below: 10px;
+  --lit-bar: rgb(255 255 255 / 95%); --dim-bar: rgb(255 255 255 / 36%);
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 2px;
+  height: calc(var(--tall) + var(--below));
+}
+#hero .waves > span {
+  flex: 0 0 2px; height: calc((100% - var(--below)) * var(--level)); margin-bottom: var(--below); border-radius: 99px;
+  background: var(--dim-bar);
+}
+#hero .waves > .played { background: var(--lit-bar); }
+@media (prefers-reduced-motion: no-preference) {
+  #hero .waves > span { transition: background 180ms ease, height 260ms ease; }
+}
+#hero .progress-row { display: flex; align-items: center; gap: 13px; font-size: 14px; color: rgb(238 244 255 / 86%); }
+#hero .progress-track { position: relative; flex: 1; height: 6px; }
+#hero .bar {
+  --thumb-width: 12px;
+  --track: linear-gradient(#fff, #fff) 0 0 / calc(var(--thumb-width) / 2 + (100% - var(--thumb-width)) * var(--f, 0)) 100%
+    no-repeat, rgb(255 255 255 / 24%);
+  position: absolute; top: -9px; width: 100%; height: 24px; margin: 0; appearance: none; background: none;
+  cursor: pointer;
+}
+#hero .bar:disabled { cursor: default; }
+#hero .bar::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: var(--track); }
+#hero .bar::-webkit-slider-thumb { appearance: none; width: var(--thumb-width); }
+#hero .bar::-moz-range-track { height: 6px; border-radius: 99px; background: var(--track); }
+#hero .bar::-moz-range-thumb { width: var(--thumb-width); height: 6px; border: 0; background: none; }
+
+/* The two covers share a row with their titles and artists. The first dims as the mixer hands over to the second.
+   Where the layout has less room for it than its height, the layout writes the height it lacks in
+   --live-short, and both covers give up that much of their side: the cover coming in, with its song and its artist,
+   is the taller of the two and sets the height of their row, so the hero is that much shorter. Where it lacks more
+   than the side of the cover going out, with the error of the deck whole, the layout marks the hero with data-short,
+   and the error under the heading keeps to one line, as under the title, with its whole text in its tooltip, until it
+   takes a new text: the hero then takes the mark off, and a text of more lines makes it grow, so the layout measures
+   it again. */
+#hero .hero-live { padding: 12px 2px 16px; }
+#hero[data-departing] { display: grid; grid-template-columns: minmax(0, 1fr); }
+#hero[data-departing] :is(.hero-normal, .hero-live) { grid-area: 1 / 1; }
+#hero[data-departing] .hero-live[hidden] {
+  display: block !important; height: 0; pointer-events: none; visibility: hidden;
+}
+#hero[data-departing] .outgoing { visibility: visible; }
+#hero[data-departing] .hero-cover { z-index: 1; }
+#hero .live-covers {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 3vw, 46px); margin-bottom: 22px;
+  container-type: inline-size;
+}
+#hero .live-covers > div {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr 1fr;
+  column-gap: clamp(12px, 2cqw, 24px); align-items: center; transition: opacity 280ms ease;
+}
+#hero .outgoing { opacity: calc(1 - var(--crossed, 0) / 2.4); }
+#hero .live-cover {
+  --size: clamp(100px, 18cqw, 162px); grid-row: 1 / -1;
+  width: calc(var(--size) - var(--live-short, 0px)); height: calc(var(--size) - var(--live-short, 0px));
+  overflow: hidden; border-radius: 26px;
+  box-shadow: 0 28px 22px -18px rgb(0 0 0 / 54%), 0 0 0 1px rgb(255 255 255 / 24%);
+}
+#hero .outgoing .live-cover { --size: clamp(92px, 16.5cqw, 150px); border-radius: 24px; }
+#hero .live-covers strong { align-self: end; }
+#hero .live-covers .live-artist { align-self: start; }
+#hero .live-covers :is(strong, .live-artist) { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#hero .live-covers strong { font-size: 24px; font-weight: 500; line-height: 1.18; color: #fff; }
+#hero .outgoing strong { font-size: 20px; font-weight: 400; color: rgb(242 246 255 / 92%); }
+#hero .live-artist { margin-top: 2px; font-size: 15.5px; letter-spacing: .04em; line-height: normal; color: rgb(232 240 255 / 78%); }
+#hero .live-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+#hero .live-heading h2 { font-size: 18.5px; font-weight: 400; letter-spacing: -.012em; line-height: normal; color: rgb(246 249 255 / 94%); }
+#hero .live-badge {
+  padding: 2.5px 13px 5.5px; border: 1px solid rgb(255 255 255 / 24%); border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 16%), rgb(255 255 255 / 7%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%);
+  font-size: 12px; line-height: normal; color: rgb(244 248 255 / 92%);
+}
+#hero .live-visor { height: 120px; padding-block: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  #hero .live-covers > div { transition: none; }
+}
+
+#hero .hero-idle { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0 12px; }
+#hero .idle-title { font-size: 32px; font-weight: 600; letter-spacing: -.035em; line-height: 1.14; }
+#hero .idle-sub { margin-top: 4px; font-size: 16px; color: rgb(232 240 255 / 78%); }
+#hero .idle-text .error { margin: 6px 0 0; }
+#hero .continue {
+  display: inline-flex; align-items: center; gap: 13px; min-width: 228px; max-width: 43%; padding: 8px 14px 8px 9px;
+  border-radius: 24px; text-align: left; font-size: 14px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+@media (min-width: 1000px) {
+  /* The mask hides the page from the lens, whose light would turn an empty backdrop black. Override its inline
+     filter with the plain blur of the anchored glass while the mask is on. */
+  .desk > .column[data-scrolled] #hero .continue > .refraction { backdrop-filter: var(--glass-anchored) !important; }
+}
+@media (hover: hover) {
+  #hero .continue:hover { background: rgb(255 255 255 / 20%); border-color: rgb(255 255 255 / 36%); }
+}
+@media (hover: hover) and (prefers-reduced-transparency: reduce) {
+  #hero .continue:hover { background: linear-gradient(rgb(255 255 255 / 20%) 0 0) var(--glass-opaque); }
+}
+#hero .pic {
+  flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 15px; box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+  font-size: 1.5rem;
+}
+#hero .continue-text { flex: 1; min-width: 0; }
+#hero .continue small { font-size: 13px; color: rgb(229 234 243 / 79%); }
+#hero .continue strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 17px; font-weight: 600; }
+#hero .go { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #FAFAFF; color: #1C222E; }
+#hero .go svg { width: 18px; height: 18px; margin-left: 2px; }
+/* While the alert of YouTube down and the text of the hero both show, the layout marks the hero with data-room
+   and writes the alert height in --hero-room. In a wide window the text keeps that height and the gap the approved
+   prototype keeps under its alert above it, and ends at the foot of the cover where it fits beside the cover. Where it
+   does not, the hero grows by what does not fit, and the cover sits in the middle of the taller row, so the text ends
+   under its foot and what lies over the text starts above its top. The artist moves beside its tempo, as with the
+   error of the deck, and the big hero writes its title and its subtitle smaller and its bars lower, as the prototype
+   does. */
+#hero:where([data-room]) .hero-info { justify-content: flex-end; padding-top: calc(var(--hero-room) + 7px); }
+#hero:where([data-room]) .hero-title { font-size: 42px; }
+#hero:where([data-room]) .hero-subtitle { font-size: 24px; }
+#hero:where([data-room]) .hero-artist-row { margin: 7px 0 13px; }
+#hero:where([data-room]) .waves { --tall: 36px; --below: 6px; }
+
+@media (max-width: 999.98px) {
+  :root { --hero-cover: 152px; --hero-cover-top: 6px; --hero-cover-left: 24px; --hero-gap: 23px; --hero-alert-room: 58px; }
+  #hero .hero-normal { padding-right: 26px; padding-bottom: 15px; }
+  #hero .hero-cover {
+    border-radius: 23px;
+    box-shadow: 0 26px 32px -12px rgb(0 0 0 / 54%), 0 0 0 1px rgb(255 255 255 / 24%);
+  }
+  #hero .hero-heading { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+  #hero .hero-title { margin: 0 0 -.15em; font-size: 30px; line-height: 1.15; }
+  #hero .hero-subtitle { margin: 0; font-size: 20px; }
+  #hero .hero-artist-row { gap: 6px; margin: 4px 0 10px; }
+  #hero .hero-artist { font-size: 16px; }
+  #hero .bpm-chip { padding: 2px 10px; font-size: 12px; }
+  #hero .waves { --tall: 28px; --below: 6px; }
+  /* The compact alert sits above the whole row. The time under the taller waveform lines up with the foot of the cover. */
+  #hero[data-room] .hero-normal { align-items: flex-end; padding-bottom: 4px; }
+  #hero[data-room] .hero-info { padding-top: 0; line-height: normal; }
+  #hero[data-room] .hero-title { font-size: 38px; }
+  #hero[data-room] .hero-subtitle { font-size: 22px; }
+  #hero[data-room] .hero-artist-row { margin: 5px 0 12px; }
+  #hero[data-room] .waves { --tall: 36px; --below: 0px; margin-bottom: 6px; }
+  #hero .progress-row { font-size: 12.5px; }
+  #hero .hero-idle { gap: 16px; padding: 12px 0 10px; }
+  #hero .idle-title { font-size: 29px; }
+  #hero .idle-sub { font-size: 15px; }
+  #hero .continue { min-width: 218px; }
+  #hero .continue strong { font-size: 16px; }
+  #hero .hero-live { padding: 4px 2px 14px; }
+  #hero .live-covers { margin-bottom: 12px; }
+  #hero .live-cover { --size: clamp(86px, 16cqw, 132px); border-radius: 22px; }
+  #hero .outgoing .live-cover { --size: clamp(80px, 15cqw, 120px); border-radius: 20px; }
+  #hero .live-covers strong { font-size: 17px; }
+  #hero .outgoing strong { font-size: 15px; }
+  #hero .live-artist { font-size: 12.5px; }
+  #hero .live-heading h2 { font-size: 19px; }
+  #hero .live-badge { padding: 3px 12px 5px; font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  #hero .live-visor { height: 94px; }
+}
+@media (max-width: 679.98px) { #hero .live-badge .pace { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  #hero[data-departing] :is(.hero-tags, .progress-row) { --before-reveal: hidden; }
+  #hero .hero-live:not([hidden]) :is(.live-heading, .live-visor),
+  #hero[data-departing] :is(.hero-tags, .hero-subtitle, .progress-row) {
+    animation: live-in 640ms ease-out 400ms backwards;
+  }
+}
+@keyframes live-in {
+  from { opacity: 0; translate: 0 6px; pointer-events: none; visibility: var(--before-reveal, visible); }
+  to { opacity: 1; translate: 0 0; }
+}

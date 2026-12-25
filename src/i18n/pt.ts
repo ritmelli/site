@@ -1,5 +1,6 @@
-// Textos da pagina em portugues: exatamente os do mock aprovado.
+// Textos da pagina em portugues, conferidos com o README e com os textos do app na versao 1.1.0.
 // Campos com marcacao (strong, links, &nbsp;) entram com set:html; o resto e texto puro.
+// Os titulos seguem o jeito do nome de uma musica: a faixa e, entre parenteses, a versao.
 
 const baixar = 'https://github.com/ritmelli/ritmelli-releases/releases/latest/download/Ritmelli-setup.exe';
 
@@ -9,144 +10,125 @@ export default {
   ogLocale: 'pt_BR',
   ogLocaleAlt: 'en_US',
   ogImagem: '/og-pt.png',
-  ogImagemAlt: 'A sala em pixel art do Ritmelli, com a vitrola tocando e os amigos reagindo em balões.',
+  ogImagemAlt: 'Toque músicas no seu microfone (feat. sua voz), ao lado da janela do Ritmelli com as cores da capa que está tocando.',
   titulo: 'Ritmelli: toque músicas no seu microfone, no VRChat e no Discord',
   descricao:
-    'Player de música e soundboard para VRChat e Discord, grátis para Windows: todos ouvem a música junto com a sua voz, e seus amigos não instalam nada.',
+    'App grátis para Windows que toca músicas, efeitos de voz e sons rápidos pelo seu microfone, no VRChat, no Discord e em outros jogos e chamadas. Seus amigos não instalam nada.',
   baixar,
 
-  outraLingua: { href: '/en/', hreflang: 'en', lang: 'en', rotulo: 'English', sigla: 'EN' },
+  outraLingua: { href: '/en/', hreflang: 'en', lang: 'en', rotulo: 'English' },
 
-  topo: {
-    navAria: 'Principal',
-    dj: 'DJ automático',
-    voz: 'Voice changer',
-    soundboard: 'Soundboard',
-    duvidas: 'Dúvidas',
-    baixarPc: 'Baixar',
-    baixarCel: 'Link para o PC',
-    copiado: 'Copiado',
-  },
+  topo: { navAria: 'Principal', faz: 'O que ele faz', instalar: 'Como instalar', duvidas: 'Dúvidas', pular: 'Pular para o conteúdo' },
 
-  sala: {
-    h1: 'Toque músicas no seu microfone.',
-    texto:
-      'No VRChat, no Discord e em outros jogos e chamadas no PC, todos ouvem a música, os efeitos na sua voz e o soundboard pelo microfone de sempre. Seus amigos não precisam instalar nada.',
-    baixarPc: 'Baixar grátis para Windows',
-    baixarCel: 'Enviar o link para o seu PC',
+  botao: {
+    pc: 'Baixar para Windows',
+    pcCurto: 'Baixar',
+    cel: 'Enviar o link para o seu PC',
+    celCurto: 'Enviar ao PC',
     copiado: 'Link copiado. Abra no PC.',
-    ver: 'Veja o que muda na call',
-    nota:
-      '<span class="so-cel">Grátis, para </span>Windows 10 e 11 de 64 bits, PC Intel ou AMD.<span class="so-pc"> Grátis e de código aberto.</span><br>O app ainda não é assinado; o navegador e o Windows avisam: <a href="#aviso">veja o que fazer</a>.',
-    cenaAria:
-      'Uma vitrola toca num rack de madeira, com discos, uma luminária laranja e uma planta, e os amigos reagem em balões: lua, que música é essa?; tavin, aumenta!; duda, manda o link depois.',
-    baloes: [
-      { nome: 'lua', fala: 'que música é essa??' },
-      { nome: 'tavin', fala: 'aumenta!!' },
-      { nome: 'duda', fala: 'manda o link depois' },
-    ],
   },
 
-  atalhos: {
-    aria: 'Principais recursos',
-    dj: { titulo: 'DJ automático', sub: 'Troca no BPM e fila sem parar' },
-    voz: { titulo: 'Voice changer', sub: '12 efeitos e a nova Troca de voz' },
-    soundboard: { titulo: 'Soundboard e celular', sub: 'Sons rápidos por cima da música' },
+  inicio: {
+    h1: 'Toque músicas no seu microfone',
+    versao: '(feat. sua voz)',
+    texto:
+      'No VRChat, no Discord e em outros jogos e chamadas no PC, todo mundo ouve a música junto com a sua voz. Seus amigos não instalam nada.',
+    nota: 'Grátis e de código aberto.<br>Windows 10 e 11, 64 bits.',
+    chamada: {
+      titulo: 'Na chamada',
+      voce: 'Você',
+      ondaAlt: 'A onda da música e da sua voz, saindo juntas pelo microfone.',
+      amigos: [
+        { nome: 'lua', fala: 'que música é essa??' },
+        { nome: 'tavin', fala: 'aumenta!!' },
+        { nome: 'duda', fala: 'manda o link depois' },
+      ],
+    },
+    janelaTitulo: 'Demonstração da janela do Ritmelli, sem som',
+    janelaAlt:
+      'Janela do Ritmelli: a capa e a onda da música que toca, a busca do YouTube, a Prateleira com os discos, a próxima música e, à direita, Mixagem, Sons rápidos, Efeitos de voz e Troca de voz.',
+    janelaPular: 'Pular a demonstração',
+    legenda: 'Esta é a tela do app, aqui sem som e com músicas inventadas. Clique numa capa: a janela pega as cores dela.',
+    legendaImagem: 'A janela pega as cores da capa da música que toca.',
   },
 
-  dj: {
-    balao: { nome: 'tavin', fala: 'pera, você virou DJ?? entrou certinho na batida' },
-    tocaAlt: 'Toca-discos A no ar, exibindo a música atual, o tempo e 101,0 BPM.',
-    visorAlt:
-      'Visor no meio da transição no ritmo: a onda laranja da música que sai e a onda azul da que entra, com as batidas alinhadas, No ritmo -1,9% e 101,0/103,0 BPM.',
-    syncAria: 'Demonstração visual do alinhamento de batidas entre dois toca-discos',
-    syncEstado: 'No compasso: 101,0 e 103,0 BPM alinhados',
-    btnVirada: 'Simular virada',
-    bpmA: '101,0',
-    bpmB: '101,0',
-    legenda: ['Andamento ajustado, <b>tom intacto</b>', 'Sem batida próxima: <b>crossfade limpo</b>'],
-    h2: 'A próxima música já entra na batida, como se tivesse um DJ na chamada',
+  passagem: {
+    h2: 'Uma música entra na outra',
+    versao: '(na batida)',
     paragrafos: [
-      'Busque qualquer música pelo nome no YouTube ou cole um link. Ela começa a tocar na hora, entra na fila <strong>A seguir</strong> e fica guardada na sua <strong>Prateleira</strong>.',
-      'Quando as duas faixas têm batida estável e BPM próximo, o Ritmelli ajusta o andamento mantendo o tom intacto e encaixa a próxima no compasso. Quando não combinam no ritmo, ele faz um crossfade suave.',
+      'Quando as duas têm batida firme e andamento parecido, a próxima entra no compasso: o Ritmelli ajusta o andamento dela e deixa o tom intacto. Quando não combinam, os volumes se cruzam.',
+      'Busque no YouTube ou cole um link: a música começa na hora e fica guardada na sua <strong>Prateleira</strong>. Com <strong>Parecidas</strong> ligado, a fila se completa com músicas parecidas com a que você escolheu, em ordem de andamento.',
     ],
-    notas: [
-      '<strong>Automático ligado de fábrica:</strong> mantém a fila cheia com músicas parecidas, em ordem de andamento, e você desliga na chave do toca-discos quando quiser.',
-      '<strong>Volume automático:</strong> nivela faixas altas e baixas para ninguém levar susto na chamada.',
+    palcoAria: 'A passagem de uma música para a outra, como o app mostra',
+    deNovo: 'Ver a próxima passagem',
+  },
+
+  microfone: {
+    h2: 'Tudo pelo microfone de sempre',
+    versao: '(ao vivo)',
+    paragrafos: [
+      'O Ritmelli mistura a música no seu microfone de verdade, dentro do Windows, sem cabo virtual. O jogo continua usando o mesmo microfone, e a música sai com a sua voz: se você se muta no jogo, ela para junto.',
+      'Os volumes são separados: em <strong>Mixagem</strong>, <strong>Jogo</strong> é o quanto os outros ouvem e <strong>Fone</strong> é o quanto você ouve, sem ouvir a própria voz.',
     ],
+    pistaAlt: 'À direita, a onda da música em cima e a da sua voz embaixo. Elas passam pelo microfone, no centro, e saem juntas para a chamada.',
+    ouvem: 'O que todo mundo ouve',
+    musica: 'A música',
+    voz: 'A sua voz',
+    sons: 'Sons rápidos, por cima de tudo',
+    sonsTexto:
+      'Salve um som do YouTube com até 15&nbsp;segundos e ele vira um <strong>Som rápido</strong> sozinho. Aqui eles não fazem barulho: clique e veja o som entrar na onda.',
+    nomes: ['Corneta', 'Palmas', 'Tambor', 'Sino', 'Vitória', 'Risada'],
   },
 
   voz: {
-    balao: { nome: 'lua', fala: 'ué, quem entrou na call com voz de Mina??' },
-    pedaisEsqAlt:
-      'Primeira pedaleira do Ritmelli com os efeitos Rádio de polícia, Megafone, Locutor FM, Eco, Banheiro e Catedral.',
-    pedaisDirAlt:
-      'Segunda pedaleira do Ritmelli com os efeitos Robô, Voz grave, Esquilo, Demônio, Troca de voz e Alto-falante estourado.',
-    seletorAria: 'Escolher a voz do pedal Troca de voz',
-    h2: 'Doze efeitos de voz ao vivo e a troca para outra voz',
+    h2: 'A sua voz',
+    versao: '(12 remixes)',
     paragrafos: [
-      'Pise em um pedal e fale na hora como <strong>Rádio de polícia</strong>, <strong>Megafone</strong>, <strong>Locutor FM</strong>, <strong>Eco</strong>, <strong>Banheiro</strong>, <strong>Catedral</strong>, <strong>Robô</strong>, <strong>Voz grave</strong>, <strong>Esquilo</strong>, <strong>Demônio</strong>, <strong>Alienígena</strong> ou <strong>Alto-falante estourado</strong>.',
-      'E o pedal <strong>Troca de voz</strong> troca a sua voz por outra, ao vivo: você fala uma frase para ele medir o seu tom e escolhe a voz da <strong>Mina</strong> ou da <strong>Lira</strong>.',
+      'Escolha um efeito e fale: todo mundo ouve na hora. <strong>Cortar voz</strong> silencia só a sua voz, e a música continua.',
     ],
-    notas: [
-      '<strong>Sem exigir placa de vídeo nos 12 efeitos:</strong> todos rodam no processador. Apenas a Troca de voz usa placa de vídeo (o instalador baixa cerca de 325&nbsp;MB de vozes; sem placa de vídeo, fica o pedal Alienígena).',
-      '<strong>Teste em segredo:</strong> ligue <strong>Silenciar voz</strong> no topo do app para manter só a música na chamada, e ative <strong>Ouvir minha voz</strong> no controle do celular para escutar o efeito no seu fone.',
-    ],
+    pistaAlt: 'À direita, a onda da sua voz natural. Depois do microfone, a mesma voz com o efeito escolhido.',
+    natural: 'A sua voz',
+    ouvem: 'Eles ouvem:',
+    escolha: 'Efeito de voz',
+    troca: { titulo: 'Troca de voz', texto: 'Fale uma frase para o Ritmelli medir o seu tom e troque a sua voz, ao vivo, pela da <strong>Mina</strong> ou da <strong>Lira</strong>. Precisa de uma placa de vídeo compatível e atrasa um pouco a voz; os 12 efeitos funcionam sem placa.' },
   },
 
-  sb: {
-    balao: { nome: 'duda', fala: 'hahaha essa buzina bem na hora do clutch' },
-    mixerAlt:
-      'Mixer do Ritmelli com os medidores Voz, Disco e Jogo e os controles Disco no jogo, Disco no fone e Voz.',
-    padsAlt: 'Grade de Sons rápidos com um pad de buzina pronto para tocar.',
-    gatilhosTitulo: 'Teste a reação na chamada (demonstração visual):',
-    pads: [
-      { rotulo: 'Buzina', tempo: '0:03', fala: 'hahaha essa buzina bem na hora do clutch' },
-      { rotulo: 'Meme', tempo: '0:06', fala: 'que corte seco, para tudo kkkk' },
-      { rotulo: 'Efeito', tempo: '0:04', fala: 'toca isso de novo quando ele errar' },
-    ],
-    celularAlt: 'Botão Celular do Ritmelli.',
-    celularTexto:
-      '<strong>Controle no celular sem dar Alt+Tab:</strong> leia o QR&nbsp;code ou use o código de 6 dígitos na mesma rede do PC. Troque músicas e dispare os Sons rápidos direto do navegador.',
-    h2: 'Soundboard por cima da música, no PC ou direto do celular',
+  celular: {
+    h2: 'Do celular, sem sair do jogo',
+    versao: '(controle remoto)',
     paragrafos: [
-      'Os <strong>Sons rápidos</strong> funcionam com qualquer áudio do YouTube: busque buzina, efeito ou meme, e qualquer som de até 15&nbsp;segundos entra nos pads sozinho. Sons mais longos entram pelo menu do disco na Prateleira e tocam até os 2 primeiros minutos.',
-      'No mixer ao lado, você regula <strong>Disco no jogo</strong> (o que os outros ouvem) separado de <strong>Disco no fone</strong> (o que você ouve, sem retorno da própria voz).',
+      'Leia o QR&nbsp;code com a câmera e pronto: o controle abre no navegador do celular, sem instalar nada nele. Troque de música, veja a fila, mude os volumes, corte a voz e solte os Sons rápidos.',
+      'O celular precisa estar no Wi-Fi da mesma rede do computador.',
     ],
-    notas: [
-      '<strong>Sem sair do jogo:</strong> abra o controle no navegador do celular para disparar pads e trocar faixas enquanto joga.',
-      '<strong>Misturado no microfone:</strong> o som do pad entra por cima da música e chega limpo para quem está na sala ou na chamada.',
-    ],
+    altTocando: 'O controle no celular: capa, tempo da música, volumes do jogo e do fone, Sons rápidos e os botões Cortar voz, Efeitos, Fila e Prateleira.',
+    altPassagem: 'O controle no celular durante a passagem: as duas capas lado a lado e as ondas alinhadas na batida.',
   },
 
-  rack: {
-    appAlt:
-      'Janela real completa do Ritmelli tocando: busca do YouTube no topo, fila A seguir, Prateleira, dois toca-discos, visor de transição no ritmo, mixer, Sons rápidos e as duas pedaleiras de voz.',
-    h2: 'Tudo isso numa única janela, sem cabo virtual',
+  instalar: {
+    h2: 'Baixe e instale',
+    versao: '(o Windows vai reclamar)',
     texto:
-      'Esta é a tela real do Ritmelli. O instalador adiciona um filtro a todos os microfones do seu Windows, sem driver virtual nem configuração de som. Funciona no VRChat, no Discord e em qualquer jogo ou app de chamada no mesmo PC que permita escolher o microfone.',
-    nao: 'Se você joga ou faz a chamada em outro aparelho (console, celular ou VRChat direto no Quest, sem PC), a música não chega lá.',
-    micAlt: 'Botão Microfone e fone do Ritmelli.',
-    idiomas: 'Português e inglês',
-  },
-
-  passos: {
-    h2: 'Como funciona',
-    itens: [
+      'O Ritmelli ainda não tem assinatura de código, o selo que diz ao Windows quem publicou o app. Por isso o navegador e o Windows avisam. O instalador vem direto do GitHub do projeto, e o código é aberto para quem quiser conferir.',
+    passos: [
       {
-        h3: 'Instale no PC',
-        p: 'O instalador coloca o filtro do Ritmelli em todos os microfones do Windows, sem cabo virtual. Instale fora de jogos e chamadas: o som do PC fica mudo por alguns segundos.',
+        h3: 'Baixe e mantenha o arquivo',
+        p: 'Se o navegador disser que o arquivo não é baixado com frequência, escolha manter. No Edge:',
+        caixa: { titulo: 'Ritmelli-setup.exe', texto: '', teclas: ['...', 'Manter', 'Mostrar mais', 'Manter assim mesmo'] },
       },
       {
-        h3: 'Escolha a música ou o som',
-        p: 'Busque no YouTube ou cole um link. Músicas tocam nos toca-discos; sons de até 15&nbsp;segundos vão direto para os Sons rápidos.',
+        h3: 'Abra e siga em frente',
+        p: 'Quando esta tela azul aparecer, o botão certo fica escondido:',
+        caixa: { titulo: 'O Windows protegeu o computador', texto: '', teclas: ['Mais informações', 'Executar assim mesmo'] },
       },
       {
-        h3: 'Todos ouvem pelo seu microfone',
-        p: 'A música se cala junto com a sua voz ao mutar no jogo ou na chamada, ou ao soltar o <span class="inteiro">push-to-talk</span>. No Discord, em Configurações de usuário, Voz e vídeo, Perfil de entrada, use <strong>Estúdio</strong> (ou Personalizado sem supressão de ruído), pois o perfil Isolamento de Voz corta a música.',
+        h3: 'Permita e comece',
+        p: 'O instalador prepara os seus microfones, e o som do PC para por alguns segundos. Instale fora de jogos e chamadas.',
+        caixa: { titulo: 'Permitir alterações no dispositivo?', texto: '', teclas: ['Sim'] },
       },
     ],
-    nota: 'Atualização automática ao fechar o app. <span class="inteiro">Código aberto no <a href="https://github.com/ritmelli/ritmelli">GitHub</a>.</span>',
+    discord:
+      '<strong>No Discord,</strong> em Configurações de usuário, Voz e vídeo, escolha <strong>Estúdio</strong> em Perfil de entrada. O Isolamento de voz corta a música. Em outros jogos e chamadas, desligue a supressão de ruído.',
+    nota: 'Atualiza sozinho quando você fecha o app.',
   },
 
   duvidas: {
@@ -154,33 +136,47 @@ export default {
     itens: [
       {
         id: '',
-        aberta: true,
-        pergunta: 'É um mod? Altera o jogo?',
+        pergunta: 'É um mod? Mexe no jogo?',
         resposta:
-          '<p>Não. O Ritmelli não altera o VRChat, o Discord nem outros jogos e apps: ele mistura a música, os efeitos de voz e o soundboard no seu microfone, e tudo chega ao jogo ou à chamada pelo mesmo caminho da sua voz.</p>',
+          '<p>Não. O Ritmelli não altera o VRChat, o Discord nem nenhum outro jogo ou app. Ele mistura a música, os efeitos e os sons no seu microfone, e tudo chega ao jogo pelo mesmo caminho da sua voz.</p>',
       },
       {
         id: '',
-        aberta: false,
         pergunta: 'Quanto custa?',
-        resposta:
-          '<p>Nada. O Ritmelli é grátis, sem limite e de código aberto (licença GPLv3). O único produto pago previsto é a Mina, uma DJ de IA que vai ouvir a chamada no Discord e tocar no seu Ritmelli os pedidos de quem estiver nela. O Ritmelli continua grátis.</p>',
+        resposta: '<p>Nada. O Ritmelli é grátis e de código aberto, com a licença GPLv3.</p>',
       },
       {
-        id: 'aviso',
-        aberta: false,
-        pergunta: 'O navegador e o Windows avisaram. É seguro?',
+        id: 'bloqueio',
+        pergunta: 'O Windows ou o antivírus bloqueou de vez. E agora?',
         resposta:
-          '<p>Baixado por esta página, sim: o instalador vem direto do GitHub do Ritmelli, e o código é aberto para quem quiser conferir. Os avisos aparecem porque o Ritmelli ainda não tem assinatura de código, o selo que mostra ao Windows quem publicou o app. Siga estes passos:</p><ol class="passo-a-passo"><li>No navegador, escolha manter o arquivo. No&nbsp;Edge: <span class="tecla">...</span>, <span class="tecla">Manter</span>, <span class="tecla">Mostrar mais</span>, <span class="tecla">Manter assim mesmo</span>.</li><li>Em “O Windows protegeu o computador”, clique em <span class="tecla">Mais informações</span> e depois em <span class="tecla">Executar assim mesmo</span>.</li><li>Quando o Windows pedir permissão, <span class="inteiro">responda <span class="tecla">Sim</span>.</span></li></ol><p>Se o Windows bloquear sem opção de executar, em geral é o Controle Inteligente de Aplicativos (no app Segurança do Windows, em Controle de aplicativos e do navegador): o Ritmelli só funciona com ele desligado. Desligar vale para todos os apps do PC; num Windows 11 atualizado, você pode religá-lo a qualquer hora, mas ele volta a bloquear o Ritmelli.</p><p>Se o antivírus bloquear ou apagar o Ritmelli baixado por esta página, em geral também é pela falta de assinatura: restaure o arquivo da quarentena e adicione o Ritmelli às exceções.</p>',
+          '<p>Se não aparece “Executar assim mesmo”, em geral é o Controle Inteligente de Aplicativos, do Windows 11. Ele bloqueia apps sem assinatura e não abre exceção, então o Ritmelli só instala e funciona com ele desligado: Segurança do Windows, Controle de aplicativos e do navegador, Configurações do Controle Inteligente de Aplicativos. Desligar vale para todos os apps do PC. Num Windows 11 atualizado dá para religar depois, mas aí ele volta a bloquear o Ritmelli.</p><p>Se foi o antivírus, restaure o arquivo da quarentena e adicione o Ritmelli às exceções. Se puder, <a href="https://github.com/ritmelli/ritmelli/issues">conte para nós</a> qual antivírus foi e o que ele disse.</p>',
       },
       {
         id: '',
-        aberta: false,
         pergunta: 'Funciona no meu PC?',
         resposta:
-          '<p>Funciona no Windows 10 e 11 de 64 bits, em PC com processador Intel ou AMD (x64), fora do modo S (o modo que só aceita apps da Microsoft Store). Para conferir, abra Configurações, Sistema, Sobre: em Tipo de sistema deve aparecer “Sistema operacional de 64 bits, processador baseado em x64”, e em Edição não deve aparecer “modo S”.</p><p>Em PC com processador ARM (Snapdragon, por exemplo), o instalador avisa e não continua. O app não exige placa de vídeo para funcionar e os doze efeitos de voz rodam no processador; apenas o pedal Troca de voz (Mina e Lira) precisa de placa de vídeo (sem ela, ele não aparece e fica o Alienígena). No Windows 11, se o Controle Inteligente de Aplicativos estiver ligado, ele bloqueia o Ritmelli (<a href="#aviso">veja o que fazer</a>).</p>',
+          '<p>Funciona no Windows 10 e no 11 de 64 bits, com processador Intel ou AMD. Para conferir, abra Configurações, Sistema, Sobre: em Tipo de sistema deve aparecer “Sistema operacional de 64 bits, processador baseado em x64”. Em PC com processador ARM, como o Snapdragon, o instalador avisa e para.</p><p>Não precisa de placa de vídeo. Só a Troca de voz usa uma.</p>',
+      },
+      {
+        id: '',
+        pergunta: 'Funciona no console, no celular ou no Quest?',
+        resposta:
+          '<p>O jogo ou a chamada precisa rodar no mesmo computador que o Ritmelli e deixar escolher o microfone. Num console, num celular ou no VRChat direto no Quest, sem PC, a música não chega.</p>',
+      },
+      {
+        id: '',
+        pergunta: 'Ninguém ouve a música. O que eu olho?',
+        resposta:
+          '<p>O microfone escolhido no jogo e na chamada precisa ser o mesmo do Ritmelli: clique no ícone do headset, no topo da janela, para ver qual é. Confira também se você não está mutado e, se usa push-to-talk, se a tecla está pressionada. Se a música sai cortada, é a supressão de ruído do jogo ou da chamada: desligue.</p>',
       },
     ],
+  },
+
+  doca: {
+    aria: 'Baixar e navegar',
+    aSeguir: 'A seguir:',
+    pausar: 'Pausar as animações',
+    tocar: 'Retomar as animações',
   },
 
   rodape: {
@@ -189,23 +185,14 @@ export default {
     assinatura: 'Política de assinatura de código',
     licenca: 'Licença GPLv3',
     codigo: 'Código-fonte',
+    novidades: 'Novidades da versão',
     aviso:
-      'O Ritmelli é software livre, grátis e sem limite. VRChat, Discord e YouTube são marcas de seus respectivos donos, sem vínculo com o Ritmelli. Você é responsável pelo que toca no microfone, inclusive pelos direitos das músicas.',
+      'VRChat, Discord, YouTube e Windows são marcas de seus donos, sem vínculo com o Ritmelli. As músicas e as capas desta página são inventadas. Você é responsável pelo que toca no microfone, inclusive pelos direitos das músicas.',
   },
 
-  // textos que o script da pagina troca na hora
+  // textos que o script da pagina usa
   js: {
-    bpmAjustando: '103,0',
-    bpmTravado: '101,0',
-    alinhando: 'Alinhando deck B (103,0 para 101,0 BPM)...',
-    balaoVirada: 'olha a próxima música entrando...',
-    travado: 'No compasso: transição limpa no ritmo',
-    balaoDj: 'pera, você virou DJ?? entrou certinho na batida',
-    falas: {
-      mina: 'ué, quem entrou na call com voz de Mina??',
-      lira: 'caramba, a voz da Lira ficou natural demais',
-    },
-    pedalAlt: 'O pedal Troca de voz do Ritmelli, com a voz {voz} no visor.',
+    recusa: 'Isto é uma demonstração. Baixe o Ritmelli para usar de verdade.',
     compartilhar: 'Toque músicas no seu microfone. Abra no PC para baixar.',
     abraNoPc: 'Abra {host} no PC',
   },

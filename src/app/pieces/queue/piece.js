@@ -1,0 +1,314 @@
+import { notice, noticeDone } from "../../notice.js";
+import { bolded } from "../bold.js";
+import { counted } from "../counted.js";
+import { cover } from "../cover.js";
+import { icon } from "../icons.js";
+import { openModal } from "../overlay.js";
+import { turnKey } from "../play.js";
+import { pressUnderFinger } from "../press.js";
+import { refract } from "../refraction.js";
+import { paintSave, pressSave, saveButton, saveLook, showsSave, videoOn } from "../save/button.js";
+import "../sheen.js";
+import { switchButton } from "../switch.js";
+import { tempoOf } from "../tempo.js";
+import { splitTitle } from "../title.js";
+
+/** @import { QueueEntry, State } from "../../contract.js" */
+/** @import { Tools } from "../../main.js" */
+/** @import { Reply } from "../../send.js" */
+
+const DRAWING_PX = 12;
+const SKELETON = `<header><h2></h2><span class="count"></span><label class="autoplay"><span aria-hidden="true"></span></label></header>
+<ol><li class="section" role="none"><h3></h3><button type="button" class="shuffle">${icon("shuffle")}</button><button type="button" class="clear"></button></li><li class="section" role="none"><h3></h3></li></ol>
+<p class="off"></p><p class="empty"></p><div class="first"><p></p><button type="button">${icon("search")}<span></span></button></div>
+<dialog class="glass-floating compact" aria-labelledby="queue-clear-asked"><form method="dialog"><p id="queue-clear-asked"></p><button class="glass-key" value="no"></button><button class="glass-key" value="yes"></button></form></dialog>`;
+const WORDS = [
+  [".clear", "queue.clear"],
+  [".off", "queue.similar_off"],
+  [".empty", "queue.no_entries"],
+  [".first span", "queue.search"],
+  [".autoplay span", "queue.autoplay"],
+  ["dialog p", "queue.clear_asked"],
+  ["[value=no]", "queue.cancel"],
+  ["[value=yes]", "queue.clear"],
+];
+
+/** @param {number} seconds */
+function clock(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  const two = (/** @type {number} */ part) => String(part).padStart(2, "0");
+  const [hours, minutes, rest] = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60), whole % 60];
+  return hours ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
+}
+
+/**
+ * @param {string} className
+ * @param {string} label
+ * @param {string} drawing
+ */
+function button(className, label, drawing) {
+  const made = Object.assign(document.createElement("button"), { type: "button", className, innerHTML: drawing });
+  made.setAttribute("aria-label", label);
+  return made;
+}
+
+/**
+ * @param {string} className
+ * @param {string} text
+ */
+function line(className, text) {
+  return Object.assign(document.createElement("span"), { className, textContent: text });
+}
+
+/**
+ * The row of an entry. Save holds its looks one over the other, for the sheet of the save button to show the one of its
+ * look: the bookmark with its short name under it, as Remove has, also for a download to try again; the ring of the
+ * download; the check of a video on the shelf with Saved under it, which takes no press, as a record leaves the shelf
+ * from its menu, and whose label says it is on the shelf, in place of the label of the save key that removes it.
+ * Remove holds the trash can of the desk and the × of the phone, for the sheet of the queue to show the one of the
+ * pointer. SYNC ready shows while the transition is armed on the entry. In Up next, a similar entry says that it is
+ * one, as the title over it does not.
+ * @param {QueueEntry} entry
+ * @param {boolean} upNext
+ * @param {Tools["t"]} t
+ */
+function row(entry, upNext, t) {
+  const { title } = entry;
+  const { song, artist } = splitTitle(entry);
+  const li = Object.assign(document.createElement("li"), { className: upNext ? "up-next sheen" : "sheen" });
+  li.dataset.qid = entry.qid;
+  const length = entry.duration !== null && clock(entry.duration);
+  const about = line("about", "");
+  const ready = line("sync", t("queue.sync_ready"));
+  ready.insertAdjacentHTML("afterbegin", icon("sync-ready"));
+  const save = saveButton("", title);
+  const get = `<span class="get">${icon("bookmark")}${line("name", t("queue.save_short")).outerHTML}</span>`;
+  const ring = '<span class="gauge"><span class="ring" aria-hidden="true"></span></span>';
+  const kept = `<span class="kept">${icon("check")}${line("name", t("queue.saved")).outerHTML}</span>`;
+  const looks = `${get}${ring}${kept}`;
+  const play = button("play", t("queue.play", { title }), "");
+  const remove = button("remove", t("queue.remove", { title }), icon("trash") + icon("x"));
+  remove.append(line("name", t("queue.remove_short")));
+  play.append(cover(entry, true), line("title", song), about);
+  li.append(play, ready, save, remove, button("handle", t("queue.move", { title }), icon("grip")));
+  /** @param {State} state */
+  const paint = (state) => {
+    const video = videoOn(state, entry.ref, entry.video);
+    save.dataset.video = video;
+    const { look, percent } = saveLook(state, video);
+    showsSave(state, entry.video ?? "", false);
+    save.hidden = !showsSave(state, video, entry.similar);
+    if (!save.hidden) paintSave(save, state, look === "saved" ? () => t("queue.saved_label", { title }) : t, looks);
+    save.ariaDisabled = look === "saved" ? "true" : null;
+    const { stage, qid } = state.transition ?? {};
+    ready.hidden = stage !== "armed" || qid !== entry.qid;
+    const bpm = tempoOf(entry);
+    const usual = [upNext && entry.similar && t("queue.similar"), artist, bpm && t("queue.bpm", { bpm: Math.round(bpm) }), length];
+    const text = look === "downloading" ? t("queue.downloading", { percent })
+      : look === "retry" ? t("queue.not_downloaded") : usual.filter(Boolean).join(" · ");
+    if (about.textContent !== text) about.textContent = text;
+  };
+  return { li, paint };
+}
+
+/**
+ * Whether a click on `target` plays the entry of its row: anywhere in the row but on its other buttons.
+ * @param {EventTarget | null} target
+ */
+export function playsRow(target) {
+  const at = target instanceof Element ? target : null;
+  const pressed = at?.closest("button");
+  return Boolean(at?.closest("li[data-qid]")) && (!pressed || pressed.classList.contains("play"));
+}
+
+/**
+ * The queue in the order it plays, in two parts: Up next, each entry through the last one a person chose, a similar
+ * entry among them too, and then the similar entries after it, under the title of the track they are similar to. A
+ * click on a row plays it, outside its other buttons. A move and a drag count the place of an entry in the whole queue,
+ * across the two parts. A dragged row passes a title only together with the entry beyond it, and the title of the
+ * similar entries moves to stay after the last entry a person chose, named for the entry under it and hidden with none,
+ * so the row shows where it will play. The title of Up next holds Shuffle, with two entries a person chose or more, and
+ * Clear, which asks in a dialog of glass and takes out the entries a person chose, keeping the similar ones. On the
+ * desk, with the queue and the shelf empty, as on the first open, the queue says how to choose what plays next, with a
+ * key that opens the search.
+ * On the phone the queue is named Up next, with no count, as the approved prototype of the phone names it; Shuffle sits
+ * beside that name with Repeat, lit while repeat is on, and the title of the entries through the last one a person
+ * chose says that a person chose them, with Clear.
+ * A touch removes only on the drawing of Remove, and on the phone Remove goes down only where its click removes, so it
+ * shows no press that the click then refuses.
+ * @param {HTMLElement} root
+ * @param {Tools} tools
+ */
+export function mount(root, { send, mirror, t }) {
+  const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
+  sheet.href = new URL("piece.css", import.meta.url).href;
+  document.head.append(sheet);
+  root.innerHTML = SKELETON;
+  const found = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
+  for (const [selector, key] of WORDS) found(selector).textContent = t(key);
+  const [list, clear, off, empty, autoplayLabel] = [found("ol"), found(".clear"), found(".off"), found(".empty"), found(".autoplay")];
+  const [upHead, upTitle, similarHead, similarTitle] = [found(".section"), found("h3"), found(".section + .section"), found(".section + .section h3")];
+  const [shuffle, first, search] = [found(".shuffle"), found(".first"), found(".first button")];
+  const desk = Boolean(root.closest(".desk"));
+  const phone = mirror.role === "phone";
+  found("h2").textContent = t(phone ? "queue.title" : "queue.heading");
+  const repeat = phone ? Object.assign(document.createElement("button"), {
+    type: "button", className: "repeat", title: t("queue.repeat"), innerHTML: icon("repeat"),
+  }) : null;
+  const autoplay = switchButton(t("queue.autoplay"));
+  autoplayLabel.append(autoplay);
+  shuffle.title = t("queue.shuffle");
+  found(".first p").append(...bolded(t("queue.first", { add: t("search.result.add") })));
+  const count = found(".count");
+  if (repeat) count.replaceWith(shuffle, repeat);
+  const asked = /** @type {HTMLDialogElement} */ (found("dialog"));
+  refract(asked, "floating");
+  const entries = () => [...list.querySelectorAll("li[data-qid]")];
+  let last = "";
+  let dragging = false;
+  let rows = /** @type {ReturnType<typeof row>[]} */ ([]);
+  let touched = /** @type {PointerEvent | null} */ (null);
+  window.addEventListener("pointerdown", (event) => {
+    touched = event.pointerType === "touch" ? event : null;
+  }, true);
+
+  const showSimilarHead = () => {
+    const under = similarHead.nextElementSibling?.getAttribute("data-qid");
+    const entry = (mirror.state.queue?.items ?? []).find((each) => each.qid === under);
+    similarHead.hidden = !entry;
+    const seed = entry?.seed_title;
+    const titled = seed && splitTitle({ title: seed, channel: null, album_title: null, album_artist: null }).song;
+    const similar = titled ? t("queue.similar_to", { title: titled }) : t("queue.similar_heading");
+    if (similarTitle.textContent !== similar) similarTitle.textContent = similar;
+  };
+  const draw = () => {
+    const items = mirror.state.queue?.items ?? [];
+    const on = mirror.state.autoplay?.on;
+    autoplayLabel.hidden = on === undefined;
+    autoplay.setAttribute("aria-checked", String(Boolean(on)));
+    const chosen = items.reduce((upTo, entry, at) => (entry.similar ? upTo : at + 1), 0);
+    const fresh = desk && !items.length && mirror.rev >= 0 && !mirror.state.library?.shelf.length;
+    const lost = /** @type {HTMLElement} */ (document.activeElement);
+    upHead.hidden = !chosen;
+    const upNamed = phone ? counted(t, chosen, "queue.chosen_one", "queue.chosen_other") : t("queue.title");
+    if (upTitle.textContent !== upNamed) upTitle.textContent = upNamed;
+    shuffle.hidden = items.filter((entry) => !entry.similar).length < 2;
+    drawShuffle();
+    drawRepeat?.();
+    off.hidden = on !== false || fresh;
+    first.hidden = !fresh;
+    if ([clear, shuffle, search].includes(lost) && lost.closest("[hidden]")) (upHead.hidden ? autoplay : clear).focus();
+    const written = items.length ? counted(t, items.length, "queue.count_one", "queue.count_other") : "";
+    if (count.textContent !== written) count.textContent = written;
+    empty.hidden = items.length > 0 || mirror.rev < 0 || fresh;
+    const seen = JSON.stringify(items);
+    const built = seen !== last && !dragging;
+    if (built) rows = items.map((entry, at) => row(entry, at < chosen, t));
+    for (const { paint } of rows) paint(mirror.state);
+    if (!built) return;
+    last = seen;
+    const focused = document.activeElement;
+    const held = focused && list.contains(focused) && focused.closest("li[data-qid]");
+    const control = held ? `.${focused.classList[0]}:not([hidden])` : "";
+    const at = held ? entries().indexOf(held) : -1;
+    for (const each of entries()) each.remove();
+    upHead.after(...rows.slice(0, chosen).map(({ li }) => li));
+    similarHead.after(...rows.slice(chosen).map(({ li }) => li));
+    showSimilarHead();
+    if (!held) return;
+    const now = entries();
+    const back = list.querySelector(`[data-qid="${held.getAttribute("data-qid")}"]`) ?? now[Math.min(at, now.length - 1)];
+    back?.querySelector("button")?.focus();
+    const again = back?.querySelector(control) ?? back?.querySelector("button") ?? autoplay;
+    if (again instanceof HTMLElement) again.focus();
+  };
+  const redraw = () => {
+    last = "";
+    draw();
+  };
+  const told = async (/** @type {Promise<Reply>} */ sent, done = "") => {
+    const reply = await sent;
+    if (!reply.ok) notice(reply.error);
+    else if (done) noticeDone(done);
+    return reply.ok;
+  };
+  const onDrawing = (/** @type {Element} */ pressed, /** @type {PointerEvent | null} */ at) => {
+    const drawn = [...pressed.querySelectorAll("svg")].find((each) => each.checkVisibility()) ?? pressed;
+    const { left, top, width, height } = drawn.getBoundingClientRect();
+    const near = (/** @type {number} */ off) => Math.abs(off) <= DRAWING_PX / 2;
+    return at?.pointerType !== "touch" || (near(at.clientX - left - width / 2) && near(at.clientY - top - height / 2));
+  };
+  const move = async (/** @type {HTMLElement} */ li, /** @type {number} */ to) => {
+    if (!(await told(send("move", { qid: String(li.dataset.qid), to })))) redraw();
+  };
+
+  list.addEventListener("click", (event) => {
+    const at = event.target instanceof Element ? event.target : null;
+    const pressed = at?.closest("button");
+    const qid = at?.closest("li")?.dataset.qid;
+    if (!qid) return;
+    if (playsRow(at)) told(send("play_queued", { qid }));
+    if (pressed?.classList.contains("remove") && (!event.detail || onDrawing(pressed, touched))) told(send("remove", { qid }));
+    if (pressed?.classList.contains("save") && pressed.ariaDisabled !== "true") pressSave(pressed, { send, mirror, t });
+  });
+  if (phone) pressUnderFinger(list, ".remove", true, onDrawing);
+  list.addEventListener("keydown", (event) => {
+    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    const li = event.target instanceof Element && event.target.matches(".handle") ? event.target.closest("li") : null;
+    if (!step || !li) return;
+    event.preventDefault();
+    const to = entries().indexOf(li) + step;
+    if (to >= 0 && to < entries().length) move(li, to);
+  });
+  list.addEventListener("pointerdown", (event) => {
+    const handle = event.target instanceof Element ? event.target.closest(".handle") : null;
+    const li = handle?.closest("li");
+    if (!(handle instanceof HTMLElement) || !li || event.button > 0) return;
+    const from = entries().indexOf(li);
+    const picked = new Set((mirror.state.queue?.items ?? []).filter((entry) => !entry.similar).map((entry) => entry.qid));
+    const done = new AbortController();
+    let start = event.clientY;
+    handle.setPointerCapture(event.pointerId);
+    dragging = true;
+    li.classList.add("dragged");
+    handle.addEventListener("pointermove", (moving) => {
+      const all = /** @type {HTMLElement[]} */ (entries());
+      const [before, after] = [all[all.indexOf(li) - 1], all[all.indexOf(li) + 1]];
+      const [top, delta] = [li.offsetTop, moving.clientY - start];
+      const middle = (/** @type {HTMLElement} */ each) => each.offsetTop + each.offsetHeight / 2;
+      if (before && top + delta < middle(before)) li.after(before);
+      else if (after && top + li.offsetHeight + delta > middle(after)) li.before(after);
+      const lastChosen = entries().filter((each) => picked.has(each.getAttribute("data-qid") ?? "")).at(-1) ?? upHead;
+      lastChosen.after(similarHead);
+      showSimilarHead();
+      start += li.offsetTop - top;
+      li.style.transform = `translateY(${moving.clientY - start}px)`;
+    }, { signal: done.signal });
+    const dropped = () => {
+      done.abort();
+      dragging = false;
+      li.style.transform = "";
+      li.classList.remove("dragged");
+      const to = entries().indexOf(li);
+      if (to === from) redraw();
+      else move(li, to);
+    };
+    handle.addEventListener("pointerup", dropped, { signal: done.signal });
+    handle.addEventListener("pointercancel", dropped, { signal: done.signal });
+  });
+  clear.addEventListener("click", () => {
+    asked.returnValue = "";
+    openModal(asked, () => (upHead.hidden ? autoplay : clear));
+  });
+  asked.addEventListener("close", () => {
+    if (asked.returnValue === "yes") told(send("clear", { keep_similar: true }), t("queue.cleared"));
+  });
+  const drawShuffle = turnKey(shuffle, "shuffle", { send, mirror }, told);
+  const drawRepeat = repeat && turnKey(repeat, "repeat", { send, mirror }, told);
+  search.addEventListener("click", () => document.dispatchEvent(new Event("ritmelli:open-search")));
+  autoplay.addEventListener("click", () => {
+    told(send("autoplay", { on: !mirror.state.autoplay?.on }));
+  });
+  mirror.subscribe(draw);
+  draw();
+}

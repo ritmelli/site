@@ -1,0 +1,50 @@
+#pairing-open { align-items: center; justify-content: center; }
+
+/* The dialog of the approved prototype of the glass desk. Its title stays in view, and the rest scrolls in a box of its
+   own where the window is too short for it, such as the smallest window of the pc; the box keeps room for the focus
+   ring around its controls. */
+#pairing dialog { width: 424px; padding: 22px 24px; border-radius: 30px; text-align: center; }
+#pairing dialog[open], #pairing dialog form { display: flex; flex-direction: column; }
+#pairing dialog form, #pairing .scroll { min-height: 0; }
+#pairing .scroll { overflow-y: auto; margin: -6px; padding: 6px; scroll-padding-block: 6px; }
+#pairing .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+#pairing h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; color: white; }
+
+#pairing dialog button { color: white; }
+@media (hover: hover) { #pairing dialog button:hover:not([aria-disabled]) { background: rgb(255 255 255 / 20%); } }
+#pairing .close {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+}
+#pairing .close svg { width: 17px; height: 17px; stroke-width: 2; }
+
+#pairing .no-network { font-size: 14px; color: var(--text-soft); }
+#pairing .qr { width: fit-content; margin: 0 auto 15px; border-radius: 22px; overflow: hidden; box-shadow: 0 5px 16px rgb(0 0 0 / 13%); }
+#pairing .hint { font-size: 14px; line-height: 1.3; color: rgb(243 246 255 / 87%); }
+#pairing .code {
+  display: flex; justify-content: center; gap: .3em; margin: 4px 0 14px;
+  font-size: 35px; font-weight: 600; letter-spacing: .065em; line-height: 1.15; color: white;
+}
+#pairing .blocked { margin-bottom: 14px; font-size: 14px; }
+#pairing :is(.new-code, .address) { height: 34px; padding: 0 15px; border-radius: 20px; margin-bottom: 19px; font-size: 14px; }
+#pairing .address { display: inline-flex; align-items: center; gap: 9px; }
+#pairing .address svg { width: 16px; height: 16px; }
+#pairing .pair:not(.burned) :is(.blocked, .new-code), #pairing .burned :is(.qr, .hint, .code, .address) { display: none; }
+#pairing dialog .message { margin-bottom: 14px; font-size: 13px; color: var(--text-soft); }
+#pairing dialog .message:empty { display: none; }
+#pairing dialog .error { color: var(--ruby); }
+
+#pairing .phones { padding-top: 16px; border-top: 1px solid rgb(255 255 255 / 14%); text-align: left; }
+#pairing h3 { margin-bottom: 14px; font-size: 15px; font-weight: 500; color: rgb(248 250 255 / 96%); }
+#pairing .none { font-size: 12.5px; color: rgb(226 234 250 / 68%); }
+#pairing ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+#pairing li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#pairing .phone { display: flex; align-items: center; gap: 11px; }
+#pairing .phone svg { flex: none; width: 26px; height: 26px; }
+#pairing .phone b { display: block; font-size: 15px; font-weight: 500; line-height: 1.25; }
+#pairing .online { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 13px; color: rgb(241 245 255 / 82%); }
+#pairing .online::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 75%, transparent);
+}
+#pairing li button { flex: none; height: 34px; padding: 0 14px 1px; border-radius: 999px; font-size: 13.5px; }
+#pairing li button[aria-disabled] { cursor: default; opacity: .45; }

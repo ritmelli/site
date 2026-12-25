@@ -1,0 +1,65 @@
+import { notice } from "../../notice.js";
+import { bolded } from "../bold.js";
+import { openModal } from "../overlay.js";
+import { refract } from "../refraction.js";
+
+/** @import { Tools } from "../../main.js" */
+
+const TEXT_VERSION = 2;
+const SAVE_FAILED = "usage.save_failed";
+
+const style = Object.assign(document.createElement("link"), { rel: "stylesheet" });
+document.head.append(Object.assign(style, { href: new URL("piece.css", import.meta.url).href }));
+
+/**
+ * @param {string} tag
+ * @param {string} text
+ */
+function written(tag, text) {
+  const element = document.createElement(tag);
+  element.append(...bolded(text));
+  return element;
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Tools} tools
+ */
+export function mount(root, { send, mirror, t }) {
+  const dialog = Object.assign(document.createElement("dialog"), {
+    ariaLabel: t("usage.title"),
+    id: root.id,
+    className: "glass-floating",
+  });
+  const form = Object.assign(document.createElement("form"), { method: "dialog" });
+  const no = Object.assign(written("button", t("usage.dont_send")), { className: "glass-key", value: "no" });
+  const yes = Object.assign(written("button", t("usage.send")), { className: "glass-key", value: "yes" });
+  const choices = document.createElement("div");
+  choices.append(no, yes);
+  form.append(
+    Object.assign(written("h2", t("usage.title")), { tabIndex: -1, autofocus: true }),
+    written("p", t("usage.text")),
+    choices,
+  );
+  dialog.append(form);
+  root.replaceWith(dialog);
+  refract(dialog, "floating");
+
+  let asked = false;
+  function draw() {
+    const { choice, text_version: version } = mirror.state.telemetry ?? {};
+    const older = choice === "on" && Number(version) < TEXT_VERSION;
+    if (asked || mirror.rev < 0 || !mirror.online || (choice && !older) || document.querySelector("dialog[open]")) return;
+    asked = true;
+    openModal(dialog, null);
+    if (older) yes.focus();
+  }
+
+  dialog.addEventListener("close", async () => {
+    if (!dialog.returnValue) return;
+    const reply = await send("telemetry", { on: dialog.returnValue === "yes" });
+    if (!reply.ok) notice({ key: SAVE_FAILED, params: { reason: reply.error }, text: SAVE_FAILED });
+  });
+  mirror.subscribe(draw);
+  draw();
+}

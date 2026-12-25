@@ -1,0 +1,106 @@
+@import url(desk-tabs.css);
+@import url(desk-top.css);
+/* The desk in the height of the window, as the approved prototype of the glass desk lays it out: the top, then the
+   left column with the dock over its bottom, and the side panel; the column and the panel scroll inside, so the page
+   never scrolls, and the column passes under the dock. The column keeps 8 px around what it holds, and scrolls a
+   control that takes the focus clear of its edges, of the dock and of the tabs that stick to its top, by the room of
+   the focus ring. The width of the side panel is a custom property, which the top reads in desk-top.css. */
+[data-role="pc"] {
+  --dock-gap: 20px; --panel-width: 376px; --panel-gap: 22px; --desk-edge: 30px;
+  --queue-bottom: calc(var(--dock-height, 0px) + var(--dock-gap) + 14px); --notice-gap: 12px;
+  --notice-room: calc(var(--notice-height) + 2 * var(--notice-gap));
+}
+.desk {
+  position: relative; display: grid; height: 100dvh;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--panel-width);
+  grid-template-areas: "top top" "column side-panel";
+  column-gap: var(--panel-gap); padding: 0 var(--desk-edge) 0 40px;
+}
+.desk > .top { grid-area: top; }
+/* The column is one track as wide as it, so a title longer than the hero runs as its marquee and widens nothing. */
+.desk > .column { grid-template-columns: minmax(0, 1fr); grid-area: column; overflow-y: auto; overscroll-behavior: contain; }
+/* The column draws no scroll bar, as the left column of the approved prototype hides it, so what it holds keeps its
+   whole width while it scrolls. */
+.desk > .column { scrollbar-width: none; }
+/* The browser anchors the scroll of the column on what lies under the hero, so the records keep their place as the
+   order row under the compact tabs shows or hides; on the hero, taller with a track, they would move. */
+.desk > .column > #hero { overflow-anchor: none; }
+/* The side panel lies on a glass fixed to the window, which takes its area under it and stays while it scrolls. Both
+   end above the bottom of the window, with the round corners of the approved prototype, which clip what the panel
+   scrolls. The panel keeps what it holds inside its edges, and scrolls a control that takes the focus as far clear of
+   them, so the focus ring stays inside the corners. The glass is positioned for the layer of its refraction, and the
+   panel isolates what it holds, so all of it paints over the glass. While it scrolls, the panel draws the thin bar of
+   the prototype, whose track keeps clear of the round corners, which do not clip the bar of the box they round. */
+.desk > :is(.panel-glass, .side-panel) { grid-area: side-panel; margin-bottom: 22px; border-radius: 28px; }
+.desk > .panel-glass { position: relative; }
+.desk > .side-panel {
+  overflow-y: auto; overscroll-behavior: contain; isolation: isolate;
+  padding: 18px 20px 16px; scroll-padding-block: 18px 16px;
+}
+.desk > .side-panel::-webkit-scrollbar { width: 4px; }
+.desk > .side-panel::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 14%); border-radius: 99px; }
+.desk > .side-panel::-webkit-scrollbar-track { margin-block: 28px; }
+/* The dock lies over the column and over the strip of the compact tabs, as the approved prototype lays its dock over
+   its tabs, so a strip that a live transition brings down to the dock never covers its keys. */
+.desk > .dock-place { grid-area: column; align-self: end; z-index: 4; margin-bottom: var(--dock-gap); }
+.desk > :is(.column, .side-panel) { --stack-gap: 16px; display: grid; align-content: start; gap: var(--stack-gap); }
+.desk > .column {
+  --room: 8px; padding: var(--room) var(--room) calc(var(--dock-height, 0px) + var(--dock-gap) + var(--under-tabs, 24px));
+  scroll-padding-block: calc(var(--tabs-height, 0px) + var(--room)) calc(var(--dock-height, 0px) + var(--dock-gap) + var(--room));
+}
+/* While the hero shows a track, the warning of the shelf may lie over it, as the approved prototype lays its alert over
+   its hero: past the padding of the column, level with the top of the cover, from the left of the text to the right of
+   the column, which the hero gives in --hero-cover-top and --hero-text-left, and no taller than the room the hero keeps
+   above its text, less a gap that keeps it off that text. There it takes no room in the column, and the hero keeps its
+   place. layouts/desk.js lays it there while its whole text fits and the alert of YouTube down does not lie there,
+   and else at the top of the column. */
+.desk > .column:has(.hero-normal:not([hidden])) > #shelf-unread[data-over-hero] {
+  position: absolute; top: calc(var(--room) + var(--hero-cover-top));
+  left: calc(var(--room) + var(--hero-text-left)); right: var(--room);
+  max-width: none; max-height: calc(var(--hero-alert-room) - 10px);
+}
+/* The queue opens from the dock as a popover of floating glass above the dock at the right of the column, in the place
+   and the width of the approved prototype, and rises into place as the prototype's does; shut, it leaves at once, as
+   a dialog of glass does, and stays off the page, where its display would keep it. The notice rises above the dock,
+   and while the queue is open, --notice-gap above the queue, whose height layouts/desk.js measures, so neither covers
+   a control of the other. The queue leaves --notice-room under the top, whose height layouts/desk.js measures into
+   --window-top, and under the alert of YouTube down, whose bottom in the column it measures into --alert-bottom, where
+   the alert lies before the column scrolls: room for a notice of one line, whose height layouts/desk.js reads into
+   --notice-height, with the gap it keeps over the queue and as much above it, so a notice over the open queue covers
+   no key of the top nor of the alert. Until the first measure of the top, the queue keeps 70px for it, as the drag
+   region of pieces/window/piece.css does: the min-height of the top in desk-top.css, a copy that no check compares
+   with it; until the first measure of the alert, none for the alert. The bottom of the warning of the shelf
+   takes the place of the bottom of the alert in --alert-bottom where it lies lower, so the queue keeps that room under
+   the warning too. */
+.desk #queue[popover] {
+  inset: auto calc(var(--desk-edge) + var(--panel-width) + var(--panel-gap) + 8px) var(--queue-bottom) auto;
+  width: 390px; max-height: calc(100dvh - var(--window-top, 70px) - var(--alert-bottom, 0px) - var(--notice-room) - var(--queue-bottom));
+  overflow: visible; padding: 18px 11px 11px; border-radius: 28px; transition: var(--glass-rise);
+}
+@starting-style { .desk #queue:popover-open { opacity: 0; translate: 0 10px; scale: .98; } }
+.desk #queue:not(:popover-open) { display: none; }
+#notice { bottom: calc(var(--dock-height, 0px) + var(--dock-gap) + 12px); }
+:root:has(#queue:popover-open) #notice { bottom: calc(var(--queue-bottom) + var(--queue-height, 0px) + var(--notice-gap)); }
+#notice[popover] { top: auto; overflow: visible; }
+/* The alert of YouTube down scrolls with the hero in the left column, under the search. In a wide window it lies over
+   the text of the hero when that text shows, at the position and width measured by the layout. In the compact window
+   or with that text hidden, the alert sits centered above the hero, as in the approved prototype. */
+.desk > .column { position: relative; }
+.desk #youtube_down:not([data-over]) { justify-self: center; width: min(100%, 498px); }
+.desk #youtube_down[data-over] { position: absolute; top: var(--alert-top); left: var(--alert-left); width: var(--alert-width); }
+
+/* The compact window, below 1000 px: one column, with the pieces of the side panel in the tabs, where layouts/desk.js
+   moves them, and no glass at its side. The side panel gives up its box rather than hiding, so a piece it holds keeps
+   its focus until the move. */
+@media (max-width: 999.98px) {
+  [data-role="pc"] { --desk-edge: 16px; }
+  .desk { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "top" "column"; padding-inline: var(--desk-edge); }
+  .desk #queue[popover] { right: var(--desk-edge); width: min(390px, calc(100% - 2 * var(--desk-edge))); }
+  /* The hero already leaves room below it. In Mix & voice keep just that gap above the tabs and the focus
+     clearance under the glass, so the column need not scroll to show them together. */
+  .desk > .column:has(.mix-place:not([hidden])) { --under-tabs: var(--room); }
+  .desk #hero:not([hidden]) + .tabs-place:has(> .mix-place:not([hidden])) { margin-top: calc(-1 * var(--stack-gap)); }
+  .desk > .side-panel { display: contents; }
+  .desk > .panel-glass { display: none; }
+  .desk #youtube_down:not([data-over]) { width: min(100%, 522px); }
+}
