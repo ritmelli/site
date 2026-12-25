@@ -20,6 +20,7 @@ npm run preview  # serve the built dist/ locally
 ## Layout
 
 - `src/components/Pagina.astro`: the whole page. Each section has a track (`data-faixa`), and the cover of that track lights the page.
+- `src/components/SessaoPrivacidade.astro`: the privacy page of the session service, at `/sessao/privacidade/` and `/en/session/privacy/`, with its copy in `src/i18n/sessao-privacidade.ts`.
 - `src/i18n/`: page copy per language.
 - `src/styles/site.css`: all styles of the page.
 - `src/app/`: the interface of the app, copied unchanged. The page runs its pieces: the window, and the hero that mixes one song into the next.
