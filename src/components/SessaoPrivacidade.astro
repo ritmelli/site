@@ -44,7 +44,7 @@ const absoluta = (caminho: string) => new URL(caminho, Astro.site).href;
 
 <main class="larg">
   <div class="cabeca">
-    <h1>{t.h1} <span>{t.versao}</span></h1>
+    <h1 class="titulo">{t.h1} <span>{t.versao}</span></h1>
     {t.abertura.map((p) => <p class="lide" set:html={p}></p>)}
   </div>
 
@@ -55,7 +55,7 @@ const absoluta = (caminho: string) => new URL(caminho, Astro.site).href;
     </section>
   ))}
 
-  <section id={t.empresas.id}>
+  <section id="empresas">
     <h2>{t.empresas.h2}</h2>
     <ul role="list">
       {t.empresas.itens.map((e) => (
@@ -80,19 +80,11 @@ const absoluta = (caminho: string) => new URL(caminho, Astro.site).href;
     </div>
   </section>
 </main>
-
-<footer class="rodape">
-  <nav class="larg" aria-label="Ritmelli">
-    <a href={site.rodape.privacidadeHref}>{site.rodape.privacidade}</a>
-    <a href="https://github.com/ritmelli/ritmelli">{site.rodape.codigo}</a>
-  </nav>
-</footer>
 </body>
 </html>
 
 <style>
   .cabeca { padding-block: clamp(40px, 6vw, 80px) clamp(36px, 4vw, 56px); }
-  h1 { font-size: clamp(2.6rem, 5.4vw, 4.25rem); }
   .lide { margin-top: 24px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px 64px; padding-block: 40px 48px; border-top: 1px solid rgb(255 255 255 / 26%); }
   h2 { font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
