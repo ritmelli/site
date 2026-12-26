@@ -79,7 +79,7 @@ const pt = {
       {
         nome: 'ElevenLabs',
         recebe:
-          'O texto da resposta, que pode citar o seu nome, para virar voz. Pela política dela, a ElevenLabs pode guardar esse texto e usá-lo para treinar os modelos dela.',
+          'O texto da resposta, que pode citar o seu nome, para virar voz. Pela política dela, a ElevenLabs pode guardar esse texto.',
         onde: 'Estados Unidos e outros países.',
         links: [['Política de privacidade da ElevenLabs', 'https://elevenlabs.io/privacy-policy']],
       },
@@ -185,7 +185,7 @@ const en: typeof pt = {
       {
         nome: 'ElevenLabs',
         recebe:
-          'The text of the answer, which may mention your name, to turn it into speech. Under its policy, ElevenLabs may keep this text and use it to train its models.',
+          'The text of the answer, which may mention your name, to turn it into speech. Under its policy, ElevenLabs may keep this text.',
         onde: 'United States and other countries.',
         links: [["ElevenLabs' privacy policy", 'https://elevenlabs.io/privacy-policy']],
       },
