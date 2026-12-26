@@ -1,0 +1,102 @@
+---
+// A pagina de privacidade do servico das sessoes; /sessao/privacidade/ e /en/session/privacy/ usam este componente.
+import '../styles/site.css';
+import pt from '../i18n/pt';
+import en from '../i18n/en';
+import textos from '../i18n/sessao-privacidade';
+
+interface Props {
+  lingua: 'pt' | 'en';
+}
+
+const { lingua } = Astro.props;
+const t = textos[lingua];
+const outra = lingua === 'en' ? textos.pt : textos.en;
+const site = lingua === 'en' ? en : pt;
+const absoluta = (caminho: string) => new URL(caminho, Astro.site).href;
+---
+<!doctype html>
+<html lang={site.lang}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{t.titulo}</title>
+<meta name="description" content={t.descricao}>
+<link rel="canonical" href={absoluta(t.caminho)}>
+<link rel="alternate" hreflang="pt-BR" href={absoluta(textos.pt.caminho)}>
+<link rel="alternate" hreflang="en" href={absoluta(textos.en.caminho)}>
+<link rel="alternate" hreflang="x-default" href={absoluta(textos.en.caminho)}>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/Commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0b1538">
+<meta name="color-scheme" content="dark">
+</head>
+<body>
+<div class="luz" aria-hidden="true"></div>
+
+<header class="topo larg">
+  <a class="marca" href={site.caminho}>Ritmelli</a>
+  <nav aria-label={site.topo.navAria}>
+    <a class="idioma" href={outra.caminho} hreflang={site.outraLingua.hreflang} lang={site.outraLingua.lang}>{site.outraLingua.rotulo}</a>
+  </nav>
+</header>
+
+<main class="larg">
+  <div class="cabeca">
+    <h1 class="titulo">{t.h1} <span>{t.versao}</span></h1>
+    {t.abertura.map((p) => <p class="lide" set:html={p}></p>)}
+  </div>
+
+  {t.secoes.map((s) => (
+    <section>
+      <h2>{s.h2}</h2>
+      <div>{s.paragrafos.map((p) => <p set:html={p}></p>)}</div>
+    </section>
+  ))}
+
+  <section id="empresas">
+    <h2>{t.empresas.h2}</h2>
+    <ul role="list">
+      {t.empresas.itens.map((e) => (
+        <li>
+          <h3>{e.nome}</h3>
+          <p>{e.recebe}</p>
+          <p><strong>{t.empresas.ondeFica}</strong> {e.onde}</p>
+          {e.links.map(([rotulo, href]) => <p><a href={href}>{rotulo}</a></p>)}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section>
+    <h2>{t.prazos.h2}</h2>
+    <div>
+      <table>
+        <thead><tr>{t.prazos.colunas.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+        <tbody>{t.prazos.linhas.map(([oQue, ate]) => <tr><th scope="row">{oQue}</th><td>{ate}</td></tr>)}</tbody>
+      </table>
+      <p>{t.prazos.nota}</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
+
+<style>
+  .cabeca { padding-block: clamp(40px, 6vw, 80px) clamp(36px, 4vw, 56px); }
+  .lide { margin-top: 24px; }
+  section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px 64px; padding-block: 40px 48px; border-top: 1px solid rgb(255 255 255 / 26%); }
+  h2 { font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
+  section p { max-width: 42em; }
+  section div > p + p, table + p { margin-top: 1em; }
+  li + li { margin-top: 32px; }
+  li p { margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: 12px 24px 12px 0; border-bottom: 1px solid rgb(255 255 255 / 20%); font-weight: 400; vertical-align: top; }
+  thead th { padding-top: 0; font-weight: 600; }
+  td { width: 42%; padding-right: 0; }
+  @media (max-width: 999.98px) {
+    section { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
